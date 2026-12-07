@@ -103,7 +103,7 @@
         <button class="mic" id="micBtn" aria-label="Start voice input" title="Start voice input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5m-4 0h8" stroke-linecap="round"/></svg></button>
         <button class="subcontrol" id="addReminder" aria-label="Add a reminder" title="Add a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="hint">Your voice is processed by the device speech service.</div>
+      <div class="hint">Aura AI uses OVHcloud AI for general questions. Device actions stay on your device.</div>
       <form class="chatbar" id="chatForm"><input id="chatInput" placeholder="Type a message to Aura…" aria-label="Message Aura" autocomplete="off"><button class="send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 14-7-5 14-3-6-6-1Z" stroke-linejoin="round"/><path d="m11 13 4-4" stroke-linecap="round"/></svg></button></form>
     </main>
     <aside class="side" aria-label="Your day and connections">
@@ -115,7 +115,7 @@
       </section>
     </aside>
   </div>
-  <footer><span>Aura · On-device reminders and contact shortcuts</span><button id="privacyBtn">Privacy & capabilities</button></footer>
+  <footer><span>Aura · AI chat by OVHcloud · actions on your device</span><button id="privacyBtn">Privacy & capabilities</button></footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><form class="modal" id="reminderForm"><h2 id="modalTitle">Add a reminder</h2><p>It will be saved in this browser on this device.</p><div class="field"><label for="reminderTitle">What should I remind you about?</label><input id="reminderTitle" required maxlength="90" placeholder="e.g. Call the dentist"></div><div class="field"><label for="reminderTime">When?</label><input id="reminderTime" type="datetime-local" required></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancel</button><button class="btn primary">Save reminder</button></div></form></div>
@@ -125,7 +125,7 @@
   const $=s=>document.querySelector(s), storeKey='aura-reminders-v1';
   const orb=$('#orb'), orbWrap=$('#orbWrap'), mic=$('#micBtn'), status=$('#statusline'), chatlog=$('#chatlog'), toastEl=$('#toast');
   const mainPanel=$('.main');
-  let listening=false, voiceOn=true, recognizer=null, toastTimer, installPrompt=null;
+  let listening=false, voiceOn=true, recognizer=null, toastTimer, installPrompt=null, aiHistory=[];
   const voicePrefsKey='aura-voice-settings-v1',defaultVoicePrefs={voiceURI:'',rate:1,pitch:1.05};
   const contactsKey='aura-contacts-v1';
   function loadVoicePrefs(){try{const p=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}');return{voiceURI:typeof p.voiceURI==='string'?p.voiceURI:'',rate:Math.min(1.25,Math.max(.75,Number(p.rate)||1)),pitch:Math.min(1.25,Math.max(.75,Number(p.pitch)||1.05))}}catch{return{...defaultVoicePrefs}}}
@@ -156,6 +156,7 @@
   function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
   function bubble(s,who){const el=document.createElement('div');el.className='bubble '+who;el.textContent=s;chatlog.append(el);while(chatlog.children.length>4)chatlog.firstChild.remove();setTimeout(()=>el.remove(),9000)}
   function speakWithPrefs(text,prefs){if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=voices.find(v=>v.voiceURI===prefs.voiceURI)||null;u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
+  async function askAuraAI(question){status.textContent='Aura is thinking…';orb.classList.add('speaking');aiHistory.push({role:'user',content:question});aiHistory=aiHistory.slice(-10);try{const response=await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'Qwen3.5-397B-A17B',messages:[{role:'system',content:'You are Aura, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; Aura only performs those through its explicit device command handlers.'},...aiHistory],temperature:0.6,max_tokens:420})});if(!response.ok)throw Error(`AI endpoint returned ${response.status}`);const data=await response.json(),answer=data.choices?.[0]?.message?.content?.trim();if(!answer)throw Error('Empty model response');aiHistory.push({role:'assistant',content:answer});bubble(answer,'assistant');say(answer)}catch(error){console.error('Aura AI request failed',error);const answer='I couldn’t reach Aura AI right now. Please try again in a moment.';bubble(answer,'assistant');say(answer)}finally{orb.classList.remove('speaking')}}
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
   function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');$('#chatInput').value='';const s=q.toLowerCase().replace(/^\s*hey\s+aura[,:]?\s*/,'').trim();let answer;
     if(/\b(your name|who are you|what are you called|what's your name|what is your name)\b/.test(s)) answer="I'm Aura, your personal assistant. You can call me Aura — just like you'd talk to Siri.";
@@ -169,7 +170,7 @@
     else if(/\b(turn off silent|disable silent|unmute (?:my )?phone)\b/.test(s)){if(window.AuraNative?.setSilentMode){const result=window.AuraNative.setSilentMode(false);answer=result==='permission'?'Allow Aura Do Not Disturb access in Android settings, then ask again.':'Silent mode is off.'}else answer='Silent mode needs the Android companion.'}
     else if(/\b(hello|hi|hey)\b/.test(s))answer='Hi! I’m Aura. What would you like to do?';
     else if(/\b(thank you|thanks)\b/.test(s))answer='You’re welcome. I’m here whenever you need me.';
-    else answer='I heard you. Aura’s AI service is not connected yet. I can still handle time, reminders, calls, and messages saved in Settings.';
+    else {askAuraAI(q);return}
     bubble(answer,'assistant');say(answer)}
   function openModal(){const dt=new Date(Date.now()+3600000);dt.setMinutes(Math.ceil(dt.getMinutes()/5)*5,0,0);$('#reminderTime').value=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);$('#modalBg').classList.add('open');$('#reminderTitle').focus()}
   function closeModal(){$('#modalBg').classList.remove('open')}
@@ -206,7 +207,7 @@
   window.addEventListener('appinstalled',()=>{installPrompt=null;installBtn.textContent='App installed';toast('Aura was installed on this device.')});
   installBtn.onclick=async()=>{if(isInstalled()){toast('Aura is already installed on this device.');return}if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}if(location.protocol!=='https:'&&location.hostname!=='localhost'){toast('For installation, open Aura from its secure HTTPS link. This local file can still run in your browser.');return}toast('Use your browser menu and choose Install app or Add to Home Screen.')};
   if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  $('#privacyBtn').onclick=()=>toast(window.AuraNative?'Android hands-free listening uses a persistent microphone notification and device permissions. Calls, texts, DND and reminders use Android services.':'This browser handles voice only while open. Install Aura’s Android companion for wake phrase, calls, SMS, DND and reminders after the page closes.');
+  $('#privacyBtn').onclick=()=>toast('General chat text goes to OVHcloud AI. Device commands, contact lookup and reminders stay on this device. Voice recognition uses your browser or Android speech service.');
   setInterval(()=>{for(const item of getItems()){const id='aura-fired-'+item.id;if(Date.now()>=new Date(item.time).getTime()&&Date.now()-new Date(item.time).getTime()<60000&&!sessionStorage.getItem(id)){sessionStorage.setItem(id,'1');toast('Reminder: '+item.title);if('Notification'in window&&Notification.permission==='granted')new Notification('Aura reminder',{body:item.title,tag:id});say('Here’s your reminder: '+item.title)} }},15000);
   render();
 })();

@@ -35,6 +35,8 @@ import org.json.JSONObject
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
 
 class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     companion object {
@@ -181,12 +183,13 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun runCommand(command: String) {
         val response = executeCommand(command)
+        if (response == null) { askAuraAI(command); return }
         showOrb(response)
         MainActivity.deliverVoiceResult(command, response)
         speak(response)
     }
 
-    private fun executeCommand(raw: String): String {
+    private fun executeCommand(raw: String): String? {
         val s = raw.trim().lowercase(Locale.getDefault())
         if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "I’m Aura, your personal assistant."
         if (Regex("\\b(what(?:'s| is)?\\s+)?(?:the\\s+)?(?:current\\s+)?time\\b").containsMatchIn(s)) {
@@ -217,7 +220,40 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         if (call != null) return callPerson(call.groupValues[1])
         val message = Regex("^(?:send\\s+)?(?:a\\s+)?(?:message|text)\\s+(?:to\\s+)?(.+?)\\s+(?:saying\\s+)?(.+)$").find(raw.trim())
         if (message != null) return messagePerson(message.groupValues[1], message.groupValues[2])
-        return "I heard you. I can tell the time, set minute reminders, call or message saved contacts, and change silent mode."
+        return null
+    }
+
+    private fun askAuraAI(question: String) {
+        showOrb("Aura is thinking…")
+        Thread {
+            var responseText = "I couldn’t reach Aura AI right now. Please try again in a moment."
+            try {
+                val connection = (URL("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 20_000
+                    readTimeout = 60_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                val messages = org.json.JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", "You are Aura, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; Aura only performs those through its explicit device command handlers."))
+                    .put(JSONObject().put("role", "user").put("content", question))
+                val body = JSONObject().put("model", "Qwen3.5-397B-A17B").put("messages", messages).put("temperature", 0.6).put("max_tokens", 420)
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                val payload = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (connection.responseCode in 200..299) {
+                    responseText = JSONObject(payload).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
+                }
+                connection.disconnect()
+            } catch (_: Exception) { }
+            val answer = responseText
+            handler.post {
+                showOrb(answer)
+                MainActivity.deliverVoiceResult(question, answer)
+                speak(answer)
+            }
+        }.start()
     }
 
     private fun findNumber(name: String): Pair<String, String>? {
