@@ -308,7 +308,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             root.addView(orb, LinearLayout.LayoutParams(dp(210), dp(210)))
             val text = TextView(this).apply { setTextColor(-1); textSize = 16f; gravity = Gravity.CENTER; maxLines = 3; setText("Aura") }
             root.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            val close = Button(this).apply { text = "Close"; setOnClickListener { removeOrb() } }
+            val close = Button(this).apply { setText("Close"); setOnClickListener { removeOrb() } }
             root.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             val params = WindowManager.LayoutParams(dp(280), WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER }
