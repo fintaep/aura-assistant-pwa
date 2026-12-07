@@ -14,7 +14,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     defaultConfig {
-        applicationId = "com.aura.assistant"
+        applicationId = "com.aura.assistant.mobile"
         minSdk = 23
         targetSdk = 35
         versionCode = 1

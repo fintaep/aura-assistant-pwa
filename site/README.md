@@ -6,7 +6,7 @@ Aura is a liquid-glass voice assistant for Android and desktop browsers. The liv
 
 ### Android phone (hands-free companion)
 
-1. Open the [latest Aura Android APK](https://github.com/fintaep/aura-assistant-pwa/releases/latest/download/Aura-Android.apk) on an Android 6.0+ phone and install it. Android may ask you to allow installs from your browser.
+1. Open the [latest Aura Android APK](https://github.com/fintaep/aura-assistant-pwa/releases/latest/download/Aura-Android.apk) on an Android 6.0+ phone and install it. It appears as **Aura Assistant Mobile** and can sit alongside older Aura install attempts. Android may ask you to allow installs from your browser.
 2. Open Aura, open **Settings → Voice & contacts**, and tap **Use phone contacts**. Allow Contacts.
 3. Tap **Start hands-free listening**. Allow microphone and notifications, then allow **Display over other apps**. Keep the ongoing **Aura is listening** notification visible; its Stop button turns listening off.
 4. Say “Hey Aura, what time is it?”, “Hey Aura, remind me in 30 minutes to take a break”, “Hey Aura, call Alex”, “Hey Aura, message Alex hello”, “Hey Aura, put my phone on silent”, or ask a general question.
@@ -34,5 +34,6 @@ Hands-free listening runs as a foreground microphone service and displays an ong
 ## Build from source
 
 Open `android-app` in Android Studio with JDK 17 and Android SDK 35, or run `gradle -p android-app assembleDebug`. The public GitHub workflow builds the APK and publishes it to the latest release when app files change.
+
 
 

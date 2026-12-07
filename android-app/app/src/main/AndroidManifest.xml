@@ -14,7 +14,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Aura Assistant"
+        android:label="Aura Assistant Mobile"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
