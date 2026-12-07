@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-shell-v4';
+const CACHE_NAME = 'aura-shell-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './aura-orb-reference.mp4'];
 
 self.addEventListener('install', event => {
@@ -17,4 +17,3 @@ self.addEventListener('fetch', event => {
     return response;
   }).catch(() => request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
 });
-
