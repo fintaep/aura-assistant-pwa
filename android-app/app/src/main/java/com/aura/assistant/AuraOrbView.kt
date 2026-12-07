@@ -29,11 +29,11 @@ class AuraOrbView(context: Context) : View(context) {
         val cx = width / 2f
         val cy = height / 2f
         val radius = minOf(width, height) * .38f
-        paint.shader = RadialGradient(cx, cy, radius * 1.8f, intArrayOf(0x668C75FF, 0x2261E3ED, 0x00FF80D5), null, Shader.TileMode.CLAMP)
+        paint.shader = RadialGradient(cx, cy, radius * 1.8f, intArrayOf(0x668C75FF.toInt(), 0x2261E3ED, 0x00FF80D5), null, Shader.TileMode.CLAMP)
         canvas.drawCircle(cx, cy, radius * 1.8f, paint)
         val wobble = .07f * sin(phase * 1.2f)
         paint.shader = RadialGradient(cx - radius * .35f + radius * .12f * cos(phase), cy - radius * .37f + radius * .12f * sin(phase), radius * 1.55f,
-            intArrayOf(0xFFF9D9FF, 0xFFB798FF, 0xFF57D7E4, 0xFFE98BCB), floatArrayOf(0f, .35f, .72f, 1f), Shader.TileMode.CLAMP)
+            intArrayOf(0xFFF9D9FF.toInt(), 0xFFB798FF.toInt(), 0xFF57D7E4.toInt(), 0xFFE98BCB.toInt()), floatArrayOf(0f, .35f, .72f, 1f), Shader.TileMode.CLAMP)
         canvas.save()
         canvas.rotate(phase * 7f, cx, cy)
         canvas.scale(1f + wobble, 1f - wobble, cx, cy)

@@ -188,6 +188,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun executeCommand(raw: String): String {
         val s = raw.trim().lowercase(Locale.getDefault())
+        if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "I’m Aura, your personal assistant."
         if (Regex("\\b(what(?:'s| is)?\\s+)?(?:the\\s+)?(?:current\\s+)?time\\b").containsMatchIn(s)) {
             return "It is " + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) + "."
         }
@@ -305,7 +306,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             }
             val orb = AuraOrbView(this)
             root.addView(orb, LinearLayout.LayoutParams(dp(210), dp(210)))
-            val text = TextView(this).apply { setTextColor(-1); textSize = 16f; gravity = Gravity.CENTER; maxLines = 3; text = "Aura" }
+            val text = TextView(this).apply { setTextColor(-1); textSize = 16f; gravity = Gravity.CENTER; maxLines = 3; setText("Aura") }
             root.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             val close = Button(this).apply { text = "Close"; setOnClickListener { removeOrb() } }
             root.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))

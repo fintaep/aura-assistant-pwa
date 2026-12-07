@@ -119,11 +119,11 @@ class MainActivity : Activity() {
             }
             REQUEST_CALL -> {
                 val number = pendingCall; pendingCall = null
-                if (number != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) performCall(number) else if (number != null) dialNumber(number)
+                if (number != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) bridge.performCall(number) else if (number != null) bridge.dialNumber(number)
             }
             REQUEST_SMS -> {
                 val text = pendingSms; pendingSms = null
-                if (text != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) sendDirectSms(text.first, text.second) else if (text != null) openSmsComposer(text.first, text.second)
+                if (text != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) bridge.sendDirectSms(text.first, text.second) else if (text != null) bridge.openSmsComposer(text.first, text.second)
             }
         }
     }
@@ -174,17 +174,17 @@ class MainActivity : Activity() {
             } else { pendingSms = number to body; activity.requestPermissions(arrayOf(Manifest.permission.SEND_SMS), REQUEST_SMS) }
         }
 
-        private fun performCall(number: String) {
+        fun performCall(number: String) {
             try { activity.startActivity(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null))) }
             catch (_: Exception) { dialNumber(number) }
         }
 
-        private fun dialNumber(number: String) {
+        fun dialNumber(number: String) {
             try { activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) }
             catch (_: Exception) { toastToPage("No phone app is available on this device.") }
         }
 
-        private fun sendDirectSms(number: String, body: String) {
+        fun sendDirectSms(number: String, body: String) {
             try {
                 @Suppress("DEPRECATION")
                 val manager = if (Build.VERSION.SDK_INT >= 31) activity.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
@@ -193,7 +193,7 @@ class MainActivity : Activity() {
             } catch (_: Exception) { openSmsComposer(number, body) }
         }
 
-        private fun openSmsComposer(number: String, body: String) {
+        fun openSmsComposer(number: String, body: String) {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", body)
             try { activity.startActivity(intent) } catch (_: Exception) { toastToPage("No messaging app is available on this device.") }
         }
