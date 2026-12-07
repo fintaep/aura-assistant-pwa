@@ -346,7 +346,8 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             root.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             val close = Button(this).apply { setText("Close"); setOnClickListener { removeOrb() } }
             root.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            val params = WindowManager.LayoutParams(dp(280), WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            val overlayType = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+            val params = WindowManager.LayoutParams(dp(280), WindowManager.LayoutParams.WRAP_CONTENT, overlayType,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER }
             try { wm.addView(root, params); overlay = root; overlayText = text; orbView = orb } catch (_: Exception) { return }
         }
