@@ -1,0 +1,219 @@
+package com.aura.assistant
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.database.Cursor
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.ContactsContract
+import android.provider.Settings
+import android.telephony.SmsManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import java.lang.ref.WeakReference
+
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private val bridge by lazy { AuraBridge(this) }
+    private var pendingCall: String? = null
+    private var pendingSms: Pair<String, String>? = null
+
+    companion object {
+        private const val PAGE_URL = "https://fintaep.github.io/aura-assistant-pwa/"
+        private const val REQUEST_LISTEN = 401
+        private const val REQUEST_CONTACTS = 402
+        private const val REQUEST_OVERLAY = 403
+        private const val REQUEST_CALL = 404
+        private const val REQUEST_SMS = 405
+        @Volatile var current: WeakReference<MainActivity>? = null
+
+        fun deliverVoiceResult(transcript: String, response: String) {
+            current?.get()?.runOnUiThread {
+                val activity = current?.get() ?: return@runOnUiThread
+                val js = "window.auraNativeReply&&window.auraNativeReply(${org.json.JSONObject.quote(transcript)},${org.json.JSONObject.quote(response)});"
+                activity.web.evaluateJavascript(js, null)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        current = WeakReference(this)
+        window.statusBarColor = android.graphics.Color.rgb(10, 9, 17)
+        window.navigationBarColor = android.graphics.Color.rgb(10, 9, 17)
+        web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowFileAccess = false
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(bridge, "AuraNative")
+        }
+        setContentView(web)
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(PAGE_URL)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        web.saveState(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        if (current?.get() === this) current = null
+        web.removeJavascriptInterface("AuraNative")
+        web.destroy()
+        super.onDestroy()
+    }
+
+    @Deprecated("Use the browser back gesture")
+    override fun onBackPressed() {
+        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    private fun beginListeningSetup() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_LISTEN)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_LISTEN)
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), REQUEST_OVERLAY)
+            return
+        }
+        ContextCompat.startForegroundService(this, Intent(this, AuraVoiceService::class.java).setAction(AuraVoiceService.ACTION_START))
+    }
+
+    private fun requestContacts() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            toastToPage("Aura can now use your phone contacts.")
+        } else requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS)
+    }
+
+    private fun toastToPage(message: String) {
+        web.post { web.evaluateJavascript("window.auraNativeToast&&window.auraNativeToast(${org.json.JSONObject.quote(message)});", null) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            REQUEST_LISTEN -> if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) beginListeningSetup()
+            REQUEST_CONTACTS -> {
+                val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+                toastToPage(if (granted) "Phone contacts enabled." else "Contacts permission was not granted.")
+                if (granted) web.post { web.evaluateJavascript("window.auraRefreshContacts&&window.auraRefreshContacts();", null) }
+            }
+            REQUEST_CALL -> {
+                val number = pendingCall; pendingCall = null
+                if (number != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) performCall(number) else if (number != null) dialNumber(number)
+            }
+            REQUEST_SMS -> {
+                val text = pendingSms; pendingSms = null
+                if (text != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) sendDirectSms(text.first, text.second) else if (text != null) openSmsComposer(text.first, text.second)
+            }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_OVERLAY && Settings.canDrawOverlays(this)) beginListeningSetup()
+    }
+
+    inner class AuraBridge(private val activity: MainActivity) {
+        @JavascriptInterface fun startBackgroundAssistant() = activity.runOnUiThread { beginListeningSetup() }
+        @JavascriptInterface fun stopBackgroundAssistant() = activity.runOnUiThread { stopService(Intent(activity, AuraVoiceService::class.java)) }
+        @JavascriptInterface fun requestDeviceContacts() = activity.runOnUiThread { requestContacts() }
+        @JavascriptInterface fun getContactsJson(): String {
+            if (ContextCompat.checkSelfPermission(activity, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return "[]"
+            val result = JSONArray()
+            val seen = mutableSetOf<String>()
+            val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER)
+            var cursor: Cursor? = null
+            try {
+                cursor = contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, projection, null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC")
+                cursor?.use { c ->
+                    val nameColumn = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                    val phoneColumn = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    while (c.moveToNext()) {
+                        val name = c.getString(nameColumn)?.trim().orEmpty()
+                        val phone = c.getString(phoneColumn)?.trim().orEmpty()
+                        val key = name.lowercase() + "|" + phone.filter(Char::isDigit)
+                        if (name.isNotBlank() && phone.isNotBlank() && seen.add(key)) result.put(org.json.JSONObject().put("name", name).put("phone", phone))
+                    }
+                }
+            } catch (_: Exception) { }
+            return result.toString()
+        }
+
+        @JavascriptInterface fun callNumber(rawNumber: String) = activity.runOnUiThread {
+            val number = rawNumber.filter { it.isDigit() || it in "+*#,;" }
+            if (number.isBlank()) return@runOnUiThread
+            if (ContextCompat.checkSelfPermission(activity, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) performCall(number)
+            else { pendingCall = number; activity.requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), REQUEST_CALL) }
+        }
+
+        @JavascriptInterface fun sendSms(rawNumber: String, body: String) = activity.runOnUiThread {
+            val number = rawNumber.filter { it.isDigit() || it in "+*#,;" }
+            if (number.isBlank() || body.isBlank()) return@runOnUiThread
+            if (ContextCompat.checkSelfPermission(activity, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                sendDirectSms(number, body)
+            } else { pendingSms = number to body; activity.requestPermissions(arrayOf(Manifest.permission.SEND_SMS), REQUEST_SMS) }
+        }
+
+        private fun performCall(number: String) {
+            try { activity.startActivity(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null))) }
+            catch (_: Exception) { dialNumber(number) }
+        }
+
+        private fun dialNumber(number: String) {
+            try { activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) }
+            catch (_: Exception) { toastToPage("No phone app is available on this device.") }
+        }
+
+        private fun sendDirectSms(number: String, body: String) {
+            try {
+                @Suppress("DEPRECATION")
+                val manager = if (Build.VERSION.SDK_INT >= 31) activity.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+                manager.sendTextMessage(number, null, body, null, null)
+                toastToPage("Message sent.")
+            } catch (_: Exception) { openSmsComposer(number, body) }
+        }
+
+        private fun openSmsComposer(number: String, body: String) {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", body)
+            try { activity.startActivity(intent) } catch (_: Exception) { toastToPage("No messaging app is available on this device.") }
+        }
+
+        @JavascriptInterface fun setSilentMode(enabled: Boolean): String {
+            val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 23 && !manager.isNotificationPolicyAccessGranted) {
+                activity.runOnUiThread { activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                return "permission"
+            }
+            if (Build.VERSION.SDK_INT >= 23) manager.setInterruptionFilter(if (enabled) NotificationManager.INTERRUPTION_FILTER_NONE else NotificationManager.INTERRUPTION_FILTER_ALL)
+            return "ok"
+        }
+
+        @JavascriptInterface fun scheduleReminder(title: String, atMillis: Long) {
+            val alarm = activity.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val requestCode = (title.hashCode() xor atMillis.toInt()) and Int.MAX_VALUE
+            val intent = Intent(activity, ReminderReceiver::class.java).putExtra("title", title)
+            val pending = android.app.PendingIntent.getBroadcast(activity, requestCode, intent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            if (Build.VERSION.SDK_INT >= 23) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending) else alarm.set(AlarmManager.RTC_WAKEUP, atMillis, pending)
+        }
+    }
+}
