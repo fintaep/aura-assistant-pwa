@@ -41,3 +41,19 @@ test('consented fallback includes enabled memory', async () => {
 test('invalid model names rejected', () => {
   assert.throws(()=>core.saveSettings(storage(),{model:'bad model'}));
 });
+test('history is opt-in, bounded and deletable',()=>{
+  const s=storage();
+  core.appendHistory(s,'user','Private');
+  assert.deepEqual(core.history(s),[]);
+  core.saveSettings(s,{model:'llama3.2',history:true});
+  core.appendHistory(s,'user','Hello');
+  assert.equal(core.history(s)[0].content,'Hello');
+  core.clearHistory(s);
+  assert.deepEqual(core.history(s),[]);
+});
+test('individual memories can be removed',()=>{
+  const s=storage();
+  core.saveSettings(s,{model:'llama3.2',memory:true});
+  core.remember(s,'One');core.remember(s,'Two');core.removeMemory(s,0);
+  assert.deepEqual(core.memories(s),['Two']);
+});

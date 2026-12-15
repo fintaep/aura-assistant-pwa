@@ -1,0 +1,416 @@
+# KAIROZ feature acceptance tracker
+
+Each item comes from the supplied feature list. Partial means some capability exists and its full acceptance criteria remain open. Pending items still need implementation or verification. No full release has been accepted.
+
+## 1. Core AI Intelligence
+
+- [ ] GPT, Gemini, Claude, DeepSeek and Grok integration — Partial (backend/providers.cjs; text adapters, mocked tests)
+- [ ] Local AI models – Ollama, llama.cpp — Partial (desktop/server.cjs; Ollama only)
+- [ ] Automatic AI model selection — Pending
+- [ ] Advanced reasoning and deep research — Pending
+- [ ] Multimodal intelligence — Pending
+- [ ] Multiple AI agents — Pending
+- [ ] AI response verification — Pending
+- [ ] Context-aware intelligence — Pending
+- [ ] Predictive assistance — Pending
+- [ ] Personalized AI personality — Pending
+- [ ] Tamil, English and Tanglish support — Pending
+## 2. Offline AI & Continuous Learning
+
+- [ ] Fully offline AI conversations — Pending
+- [ ] Local AI model storage — Pending
+- [ ] Continuous personalized learning — Pending
+- [ ] Long-term memory — Partial (site/kairoz-core.js; explicit local facts)
+- [ ] Local knowledge database — Partial (site/kairoz-knowledge.js; browser text storage)
+- [ ] RAG-based knowledge retrieval — Partial (site/kairoz-knowledge.js; keyword retrieval)
+- [ ] LoRA and QLoRA fine-tuning — Pending
+- [ ] Automatic hardware detection — Pending
+- [ ] GPU-accelerated processing — Pending
+- [ ] Low-bandwidth optimization — Pending
+- [ ] Automatic online/offline switching — Partial (site/kairoz-core.js; local-first and consented fallback)
+- [ ] Response caching — Pending
+- [ ] Compressed network requests — Pending
+- [ ] Interrupted task recovery — Pending
+- [ ] Model checkpoint and rollback — Pending
+- [ ] Distributed AI processing across devices — Pending
+## 3. JARVIS & Siri-Style Voice Assistant
+
+- [ ] Custom wake word – Hey Kairoz — Partial (android-app; build tested, device unverified)
+- [ ] Always-listening mode with user permission — Partial (android-app; build tested, device unverified)
+- [ ] Natural real-time voice conversation — Pending
+- [ ] Offline speech recognition — Pending
+- [ ] Offline text-to-speech — Pending
+- [ ] Custom AI voice — Pending
+- [ ] Speaker recognition — Pending
+- [ ] Conversation interruption support — Pending
+- [ ] Voice-controlled applications — Pending
+- [ ] Phone calls and messaging — Partial (android-app; OS permission dependent)
+- [ ] Alarms, timers and reminders — Partial (android-app and site; reminder support)
+- [ ] Music control — Pending
+- [ ] Volume and brightness control — Pending
+- [ ] Navigation and translation — Pending
+- [ ] Lock-screen assistance — Pending
+- [ ] Custom voice commands — Pending
+- [ ] Location-based automation — Pending
+## 4. KAIROZ Connect – Mobile & PC
+
+- [ ] Mobile-to-PC remote control — Pending
+- [ ] PC-to-mobile remote control — Pending
+- [ ] Bidirectional screen sharing — Pending
+- [ ] Wireless screen mirroring — Pending
+- [ ] USB connectivity — Pending
+- [ ] Remote desktop over internet — Pending
+- [ ] Offline LAN connectivity — Pending
+- [ ] Wireless mouse and keyboard — Pending
+- [ ] Mobile as secondary monitor — Pending
+- [ ] Mobile as PC webcam — Pending
+- [ ] Mobile as PC microphone — Pending
+- [ ] PC audio streaming — Pending
+- [ ] Cross-device clipboard — Partial (backend/connect.cjs; manual text handoff only)
+- [ ] Drag-and-drop file transfer — Partial (backend/connect.cjs; file selection and upload only)
+- [ ] Remote file access — Pending
+- [ ] Notification synchronization — Pending
+- [ ] Mobile application streaming — Pending
+- [ ] QR code device pairing — Pending
+- [ ] Remote shutdown, restart and sleep — Pending
+- [ ] Wake-on-LAN — Pending
+- [ ] Cross-device task continuation — Partial (backend/connect.cjs; text handoff inbox only)
+- [ ] Automatic device switching — Pending
+- [ ] Distributed CPU/GPU utilization — Pending
+- [ ] Lenovo Smart Connect-style functionality — Pending
+## 5. Autonomous AI Agent
+
+- [ ] Automatic task planning — Pending
+- [ ] Professional workflow generation — Pending
+- [ ] Autonomous task execution — Pending
+- [ ] Computer screen understanding — Pending
+- [ ] Mouse and keyboard automation — Pending
+- [ ] Browser automation — Pending
+- [ ] Application control — Pending
+- [ ] File and folder management — Pending
+- [ ] Software installation assistance — Pending
+- [ ] Coding and debugging — Pending
+- [ ] GitHub management — Pending
+- [ ] Automatic error detection — Pending
+- [ ] Automatic error recovery — Pending
+- [ ] Multi-agent collaboration — Pending
+- [ ] AI supervisor — Pending
+- [ ] Task progress tracking — Partial (backend/missions.cjs; bounded workspace search)
+- [ ] Background task execution — Partial (backend/scheduler.cjs; scheduled searches while server runs)
+- [ ] Scheduled automation — Partial (backend/scheduler.cjs; scheduled workspace searches while server runs)
+- [ ] MCP integration — Pending
+- [ ] Custom SKILL.md support — Pending
+- [ ] Automatic skill creation — Pending
+- [ ] Workflow recording — Pending
+- [ ] Workflow cloning — Pending
+- [ ] Sandbox testing — Pending
+- [ ] Task checkpointing — Partial (backend/missions.cjs; bounded workspace search)
+- [ ] Undo and rollback support — Pending
+## 6. KAIROZ Studio – Creative Automation
+
+- [ ] Adobe After Effects automation — Pending
+- [ ] Adobe Premiere Pro automation — Pending
+- [ ] Adobe Photoshop automation — Pending
+- [ ] Adobe Illustrator automation — Pending
+- [ ] DaVinci Resolve automation — Pending
+- [ ] Blender automation — Pending
+- [ ] Reference video analysis — Pending
+- [ ] Reference-to-editable-project conversion — Pending
+- [ ] Automatic video editing — Pending
+- [ ] Motion graphics creation — Pending
+- [ ] Keyframe and expression generation — Pending
+- [ ] Automatic caption generation — Pending
+- [ ] Colour grading assistance — Pending
+- [ ] Graphic design automation — Pending
+- [ ] Image and asset generation — Pending
+- [ ] 3D modelling assistance — Pending
+- [ ] Personal editing style learning — Pending
+- [ ] Creative trend analysis — Pending
+- [ ] Creative director mode — Pending
+- [ ] Automatic quality inspection — Pending
+- [ ] Render monitoring — Pending
+- [ ] Automatic export — Pending
+- [ ] Project asset management — Pending
+- [ ] Social media content creation — Pending
+## 7. KAIROZ Vision
+
+- [ ] Live camera understanding — Partial (frontend/src/workspace.jsx; camera snapshots only)
+- [ ] Real-time screen analysis — Partial (frontend/src/workspace.jsx; screen snapshots only)
+- [ ] Object recognition — Pending
+- [ ] Authorized facial recognition — Pending
+- [ ] Document scanning — Pending
+- [ ] OCR text extraction — Pending
+- [ ] Live visual translation — Pending
+- [ ] Image analysis — Partial (desktop/server.cjs; local Ollama image requests, mocked tests)
+- [ ] Video analysis — Pending
+- [ ] Hand gesture recognition — Pending
+- [ ] Eye-tracking support — Pending
+- [ ] Environmental awareness — Pending
+- [ ] Real-time visual guidance — Pending
+- [ ] AR information overlays — Pending
+- [ ] Screen-based error detection — Pending
+## 8. Personal Productivity
+
+- [ ] Gmail integration — Pending
+- [ ] WhatsApp integration — Pending
+- [ ] Telegram integration — Pending
+- [ ] Calendar management — Pending
+- [ ] Contact management — Partial (android-app and site; contact lookup and shortcuts)
+- [ ] Meeting scheduling — Pending
+- [ ] Daily morning briefing — Pending
+- [ ] Personal notes — Partial (site/kairoz-productivity.js; local entries)
+- [ ] To-do lists — Partial (site/kairoz-productivity.js; local entries)
+- [ ] Expense tracking — Partial (site/kairoz-productivity.js; local entries)
+- [ ] Document creation — Pending
+- [ ] Universal file search — Pending
+- [ ] Personal knowledge management — Pending
+- [ ] Smart notification filtering — Pending
+- [ ] Automatic reminders — Pending
+- [ ] Daily productivity reports — Pending
+- [ ] Focus mode — Pending
+- [ ] Meeting preparation — Pending
+## 9. KAIROZ Memory
+
+- [ ] Permanent local memory — Pending
+- [ ] Conversation history — Partial (site/kairoz-core.js; opt-in local storage)
+- [ ] User preference learning — Pending
+- [ ] Personal knowledge graph — Pending
+- [ ] Semantic memory search — Pending
+- [ ] Project history — Pending
+- [ ] Personal digital twin — Pending
+- [ ] Habit learning — Pending
+- [ ] Correction-based learning — Pending
+- [ ] Memory versioning — Pending
+- [ ] Selective memory deletion — Partial (site/kairoz-core.js; individual facts)
+- [ ] Encrypted memory backup — Partial (site/kairoz-backup.js; passphrase encrypted export)
+- [ ] Cross-device memory synchronization — Pending
+- [ ] Personal memory time machine — Pending
+## 10. AI Dreaming System
+
+- [ ] Idle-time learning — Pending
+- [ ] Overnight approved task execution — Pending
+- [ ] Memory consolidation — Pending
+- [ ] Automatic knowledge organization — Partial (site/kairoz-knowledge.js; keyword retrieval only)
+- [ ] Failed workflow analysis — Pending
+- [ ] Skill improvement — Pending
+- [ ] Local model fine-tuning — Pending
+- [ ] Next-day preparation — Pending
+- [ ] Morning activity summary — Pending
+- [ ] Knowledge gap identification — Pending
+- [ ] Background research — Pending
+## 11. Futuristic JARVIS-Level Intelligence
+
+- [ ] Ambient intelligence — Pending
+- [ ] Proactive assistance — Pending
+- [ ] Self-evaluation engine — Pending
+- [ ] Reflection engine — Pending
+- [ ] Curiosity engine — Pending
+- [ ] Decision-making engine — Pending
+- [ ] Long-term goal management — Pending
+- [ ] AI confidence estimation — Pending
+- [ ] Multiple AI working modes — Pending
+- [ ] AI debate and verification — Pending
+- [ ] Self-debugging — Pending
+- [ ] Self-testing — Pending
+- [ ] Controlled self-improvement — Pending
+- [ ] AI simulation engine — Pending
+- [ ] AI architect mode — Pending
+- [ ] AI programmer mode — Pending
+- [ ] AI research scientist mode — Pending
+- [ ] AI engineering assistant — Pending
+- [ ] AI invention and prototyping assistance — Pending
+## 12. Smart Home & IoT
+
+- [ ] Home Assistant integration — Partial (backend/home-assistant.cjs; allowlisted light, switch and fan actions, mocked tests)
+- [ ] Smart light control — Partial (backend/home-assistant.cjs; mocked tests)
+- [ ] Smart fan control — Partial (backend/home-assistant.cjs; mocked tests)
+- [ ] AC and TV control — Pending
+- [ ] Smart plug control — Partial (backend/home-assistant.cjs; switch entities, mocked tests)
+- [ ] IoT device management — Pending
+- [ ] Sensor monitoring — Pending
+- [ ] Robotics integration — Pending
+- [ ] NFC automation — Pending
+- [ ] Bluetooth device control — Pending
+- [ ] Smartwatch integration — Pending
+- [ ] Bluetooth earbuds integration — Pending
+- [ ] AR glasses integration — Pending
+- [ ] Supported vehicle integration — Pending
+- [ ] Custom smart home routines — Pending
+## 13. PC Maintenance & Optimization
+
+- [ ] CPU monitoring — Partial (backend/system-status.cjs; desktop)
+- [ ] GPU monitoring — Pending
+- [ ] RAM monitoring — Partial (backend/system-status.cjs; desktop)
+- [ ] Temperature monitoring — Pending
+- [ ] Storage monitoring — Partial (backend/system-status.cjs; workspace filesystem)
+- [ ] Battery health monitoring — Pending
+- [ ] Network monitoring — Pending
+- [ ] Background process analysis — Pending
+- [ ] Performance optimization — Pending
+- [ ] Crash detection — Pending
+- [ ] Software error diagnosis — Pending
+- [ ] Software update management — Pending
+- [ ] Storage cleanup assistance — Pending
+- [ ] Automatic project backups — Pending
+- [ ] Render failure detection — Pending
+- [ ] Overheating alerts — Pending
+- [ ] Suspicious activity detection — Pending
+## 14. KAIROZ Mission Mode
+
+- [ ] Complex command understanding — Pending
+- [ ] Automatic requirement analysis — Pending
+- [ ] Independent research — Pending
+- [ ] Professional roadmap creation — Pending
+- [ ] Resource preparation — Pending
+- [ ] Autonomous execution — Pending
+- [ ] Progress monitoring — Pending
+- [ ] Automatic quality verification — Pending
+- [ ] Error correction — Pending
+- [ ] Final output generation — Pending
+- [ ] Task completion notification — Pending
+- [ ] Interrupted mission recovery — Partial (backend/missions.cjs; workspace search checkpoints)
+## 15. Security & Privacy
+
+- [ ] Single-owner authentication — Pending
+- [ ] Biometric authentication — Pending
+- [ ] Secure device pairing — Partial (backend/connect.cjs; TLS code pairing, manual TLS integration test)
+- [ ] End-to-end encrypted connections — Partial (backend/connect.cjs; TLS transport only)
+- [ ] Encrypted local storage — Pending
+- [ ] Secure API key management — Pending
+- [ ] Permission-based application control — Pending
+- [ ] Role-based agent permissions — Pending
+- [ ] Sensitive action confirmation — Pending
+- [ ] AI activity history — Pending
+- [ ] Privacy mode — Pending
+- [ ] Emergency stop button — Pending
+- [ ] Sandboxed execution — Pending
+- [ ] Unauthorized access prevention — Pending
+- [ ] Automatic security auditing — Pending
+- [ ] Secure backup and recovery — Pending
+## 16. Futuristic UI/UX
+
+- [ ] JARVIS-inspired interface — Pending
+- [ ] Premium minimal design — Pending
+- [ ] Obsidian Black and Electric Cyan theme — Partial (site/kairoz-theme.css)
+- [ ] Animated AI voice orb — Partial (site/kairoz-theme.css; animated orb)
+- [ ] Interactive 3D AI avatar — Pending
+- [ ] Real-time voice waveform — Pending
+- [ ] Transparent floating assistant — Pending
+- [ ] Futuristic command centre — Pending
+- [ ] Live device visualization — Pending
+- [ ] Interactive system monitoring — Pending
+- [ ] Gesture-controlled interface — Pending
+- [ ] Mobile home-screen widgets — Pending
+- [ ] Custom themes — Pending
+- [ ] Automation builder — Pending
+- [ ] Memory management dashboard — Pending
+- [ ] Plugin marketplace — Pending
+- [ ] Responsive interface — Partial (frontend/smoke.mjs; desktop and mobile viewport tests)
+- [ ] Smooth animations — Pending
+- [ ] Customizable workspace — Pending
+## 17. Performance Optimization
+
+- [ ] Hardware acceleration — Pending
+- [ ] Intelligent resource allocation — Pending
+- [ ] Lazy module loading — Pending
+- [ ] Adaptive screen-streaming quality — Pending
+- [ ] Low RAM consumption — Pending
+- [ ] Low CPU consumption — Pending
+- [ ] Battery optimization — Pending
+- [ ] Background worker management — Pending
+- [ ] Intelligent caching — Pending
+- [ ] Automatic network fallback — Pending
+- [ ] 60 FPS UI target — Pending
+- [ ] 1080p 60 FPS screen-streaming target — Pending
+- [ ] Under 100 ms local remote-control latency target — Pending
+- [ ] Under 3 seconds startup target — Pending
+## 18. Open-Source Resources to Evaluate
+
+- [ ] OpenClaw — Pending
+- [ ] OpenSarthi — Pending
+- [ ] Open Interpreter — Pending
+- [ ] Leon AI — Pending
+- [ ] RustDesk — Pending
+- [ ] scrcpy — Pending
+- [ ] KDE Connect — Pending
+- [ ] Ollama — Pending
+- [ ] llama.cpp — Pending
+- [ ] MLC LLM — Pending
+- [ ] Whisper — Pending
+- [ ] Piper — Pending
+- [ ] openWakeWord — Pending
+- [ ] Home Assistant — Pending
+- [ ] Playwright — Pending
+- [ ] FFmpeg — Pending
+- [ ] LangGraph — Pending
+- [ ] ONNX Runtime — Pending
+- [ ] WebRTC — Pending
+- [ ] MCP — Pending
+## 19. Professional Development Workflow
+
+- [ ] Existing repository audit — Pending
+- [ ] Open-source repository research — Pending
+- [ ] License compatibility verification — Pending
+- [ ] Requirement analysis — Pending
+- [ ] System architecture design — Pending
+- [ ] Dependency management — Pending
+- [ ] Modular development — Pending
+- [ ] Native platform integration — Pending
+- [ ] Automated testing — Partial (tests/ and frontend/smoke.mjs)
+- [ ] Integration testing — Partial (tests/desktop.test.cjs and frontend/desktop-smoke.mjs)
+- [ ] Offline functionality testing — Pending
+- [ ] Low-network testing — Pending
+- [ ] Real-device testing — Pending
+- [ ] Performance benchmarking — Pending
+- [ ] Security testing — Pending
+- [ ] Automatic bug fixing — Pending
+- [ ] Regression testing — Partial (.github/workflows/kairoz-development.yml)
+- [ ] GitHub Actions CI/CD — Partial (.github/workflows)
+- [ ] Automatic updates — Pending
+- [ ] Version management — Partial (Git development branch and commits)
+- [ ] Rollback system — Pending
+- [ ] Production deployment — Partial (GitHub Pages development deployment)
+- [ ] Complete documentation — Pending
+- [ ] No dummy features — Pending
+- [ ] No hardcoded credentials — Pending
+- [ ] No incomplete public releases — Pending
+- [ ] Single integrated final release — Pending
+## 20. Final Deliverables
+
+- [ ] KAIROZ Android APK — Partial (.github/workflows/kairoz-development.yml; debug build)
+- [ ] KAIROZ Windows EXE installer — Pending
+- [ ] KAIROZ iOS companion application — Pending
+- [ ] KAIROZ Web application — Partial (site/; development build)
+- [ ] KAIROZ local AI engine — Partial (desktop/server.cjs; Ollama required)
+- [ ] KAIROZ central backend — Partial (desktop/server.cjs; loopback only)
+- [ ] Complete source code — Partial (repository; incomplete product scope)
+- [ ] Installation documentation — Partial (KAIROZ/DEVELOPMENT.md)
+- [ ] User documentation — Partial (KAIROZ/DEVELOPMENT.md)
+- [ ] Verified test reports — Pending
+- [ ] Automatic update system — Pending
+## 21. Existing GitHub Project
+
+- [ ] Repository: fintaep/aura-assistant-pwa — Pending
+- [ ] Development branch: kairoz-development — Pending
+- [ ] Roadmap: KAIROZ/ROADMAP.md — Pending
+- [ ] Project name: KAIROZ — Pending
+- [ ] Wake word: Hey Kairoz — Pending
+- [ ] Tagline: Beyond Intelligence. Beyond Assistance. — Pending
+- [ ] Preserve original main branch. — Pending
+- [ ] Maximum free and open-source resources. — Pending
+- [ ] Minimum user intervention during development. — Pending
+## 22. Mandatory Development Conditions
+
+- [ ] Implement all technically feasible features. — Pending
+- [ ] Independently resolve routine development issues. — Pending
+- [ ] Do not stop after planning or prototyping. — Pending
+- [ ] Respect operating system permissions and restrictions. — Pending
+- [ ] Verify open-source licenses before integration. — Pending
+- [ ] Document paid API requirements and hardware limitations. — Pending
+- [ ] Never claim untested features are functional. — Pending
+- [ ] Deliver only after mandatory release tests pass. — Pending
+- [ ] Current status: Development branch and roadmap created; functional implementation and testing pending. — Pending
+
+## Verification
+
+Run `node --test tests/*.test.*`, `npm run build --prefix frontend` and `node frontend/smoke.mjs`. Android debug builds run in GitHub Actions. Live provider credentials, physical devices and performance measurements remain unverified.

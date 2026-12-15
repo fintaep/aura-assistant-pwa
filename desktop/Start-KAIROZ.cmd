@@ -6,5 +6,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Open http://127.0.0.1:3210 in your browser.
+if not defined KAIROZ_WORKSPACE set "KAIROZ_WORKSPACE=%~dp0.."
 node "%~dp0server.cjs"
 if errorlevel 1 pause

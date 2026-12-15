@@ -36,6 +36,7 @@ jobs:
           cd frontend
           npx playwright install --with-deps chromium
           node smoke.mjs
+          node desktop-smoke.mjs
   android:
     runs-on: ubuntu-latest
     steps:

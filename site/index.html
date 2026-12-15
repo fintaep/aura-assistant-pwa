@@ -88,6 +88,8 @@
   <script src="./kairoz-core.js"></script>
   <script src="./kairoz-missions.js"></script>
   <script src="./kairoz-knowledge.js"></script>
+  <script src="./kairoz-productivity.js"></script>
+  <script src="./kairoz-backup.js"></script>
 </head>
 <body>
 <div class="app">
@@ -130,7 +132,7 @@
   const $=s=>document.querySelector(s), storeKey='aura-reminders-v1';
   const orb=$('#orb'), orbWrap=$('#orbWrap'), mic=$('#micBtn'), status=$('#statusline'), chatlog=$('#chatlog'), toastEl=$('#toast');
   const mainPanel=$('.main');
-  let listening=false, voiceOn=true, recognizer=null, toastTimer, installPrompt=null, aiHistory=[];
+  let listening=false, voiceOn=true, recognizer=null, toastTimer, installPrompt=null, aiHistory=KairozCore.settings(localStorage).history?KairozCore.history(localStorage).slice(-10):[];
   const voicePrefsKey='aura-voice-settings-v1',defaultVoicePrefs={voiceURI:'',rate:1,pitch:1.05};
   const contactsKey='aura-contacts-v1';
   function loadVoicePrefs(){try{const p=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}');return{voiceURI:typeof p.voiceURI==='string'?p.voiceURI:'',rate:Math.min(1.25,Math.max(.75,Number(p.rate)||1)),pitch:Math.min(1.25,Math.max(.75,Number(p.pitch)||1.05))}}catch{return{...defaultVoicePrefs}}}
@@ -159,7 +161,7 @@
   function messageTarget(text){const raw=text.replace(/^(?:please\s+)?(?:send\s+)?(?:a\s+)?(?:message|text)\s+(?:to\s+)?/i,'').trim(),all=getContacts().sort((a,b)=>b.name.length-a.name.length);for(const c of all){const rest=raw.slice(c.name.length);if(raw.toLowerCase().startsWith(c.name.toLowerCase())&&/^\s+/.test(rest)){return{contact:c,body:rest.trim().replace(/^(?:saying|that says)\s+/i,'')}}}const parts=raw.split(/\s+/);if(parts.length>1)return{contact:findContact(parts.shift()),body:parts.join(' ')};return null}
   function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
-  function bubble(text,who){window.dispatchEvent(new CustomEvent('kairoz:bubble',{detail:{text,who}}))}
+  function bubble(text,who){try{KairozCore.appendHistory(localStorage,who,text)}catch{}window.dispatchEvent(new CustomEvent('kairoz:bubble',{detail:{text,who}}))}
   function speakWithPrefs(text,prefs){if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=voices.find(v=>v.voiceURI===prefs.voiceURI)||null;u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
   async function askAuraAI(question){status.textContent='KAIROZ is thinking…';orb.classList.add('speaking');try{const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage});aiHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});aiHistory=aiHistory.slice(-10);bubble(result.answer,'assistant');say(result.answer)}catch(error){bubble(error.message || 'AI unavailable.','assistant');say('AI is unavailable. Check your AI settings.')}finally{orb.classList.remove('speaking');status.textContent='Ready'}}
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
@@ -182,8 +184,8 @@
   function closeModal(){$('#modalBg').classList.remove('open')}
   function updateVoiceLabels(){$('#rateValue').textContent=`${Number($('#voiceRate').value).toFixed(2)}×`;$('#pitchValue').textContent=Number($('#voicePitch').value).toFixed(2)}
   function populateVoiceOptions(){const select=$('#voiceSelect'),wanted=select.value||voicePrefs.voiceURI,voices='speechSynthesis'in window?speechSynthesis.getVoices():[];select.replaceChildren(new Option('System default',''));voices.sort((a,b)=>Number(b.default)-Number(a.default)||a.name.localeCompare(b.name));for(const voice of voices)select.add(new Option(`${voice.name} · ${voice.lang}`,voice.voiceURI));select.value=voices.some(v=>v.voiceURI===wanted)?wanted:'';$('#voiceHelp').textContent=voices.length?'Voice choices come from this device and browser.':'No voice list is available yet; KAIROZ can still use the system default.'}
-  function renderMemory(){const facts=KairozCore.memories(localStorage);$('#memoryList').textContent=facts.length?facts.join(' · '):'No saved memories.'}
-  function openSettingsModal(){const ai=KairozCore.settings(localStorage);$('#localModel').value=ai.model;$('#cloudConsent').checked=ai.cloud;$('#memoryConsent').checked=ai.memory;const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';$('#desktopProviderField').hidden=!desktop;$('#cloudProvider').value=ai.provider;if(desktop)fetch('/api/providers').then(r=>r.json()).then(d=>{$('#providerStatus').textContent='Configured providers: '+(d.providers.map(p=>p.id).join(', ')||'none')}).catch(()=>{});renderMemory();populateVoiceOptions();renderContacts();$('#voiceSelect').value=voicePrefs.voiceURI;$('#voiceRate').value=voicePrefs.rate;$('#voicePitch').value=voicePrefs.pitch;updateVoiceLabels();$('#settingsBg').classList.add('open')}
+  function renderMemory(){const facts=KairozCore.memories(localStorage),root=$('#memoryList');root.replaceChildren();if(!facts.length){root.textContent='No saved memories.';return}facts.forEach((fact,index)=>{const row=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');label.textContent=fact+' ';button.type='button';button.className='small-link';button.textContent='Remove';button.onclick=()=>{KairozCore.removeMemory(localStorage,index);renderMemory()};row.append(label,button);root.append(row)})}
+  function openSettingsModal(){const ai=KairozCore.settings(localStorage);$('#localModel').value=ai.model;$('#cloudConsent').checked=ai.cloud;$('#memoryConsent').checked=ai.memory;$('#historyConsent').checked=ai.history;const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';$('#desktopProviderField').hidden=!desktop;$('#cloudProvider').value=ai.provider;if(desktop)fetch('/api/providers').then(r=>r.json()).then(d=>{$('#providerStatus').textContent='Configured providers: '+(d.providers.map(p=>p.id).join(', ')||'none')}).catch(()=>{});renderMemory();populateVoiceOptions();renderContacts();$('#voiceSelect').value=voicePrefs.voiceURI;$('#voiceRate').value=voicePrefs.rate;$('#voicePitch').value=voicePrefs.pitch;updateVoiceLabels();$('#settingsBg').classList.add('open')}
   function closeSettingsModal(){$('#settingsBg').classList.remove('open')}
   function draftVoicePrefs(){return{voiceURI:$('#voiceSelect').value,rate:Number($('#voiceRate').value),pitch:Number($('#voicePitch').value)}}
   $('#voiceRate').addEventListener('input',updateVoiceLabels);$('#voicePitch').addEventListener('input',updateVoiceLabels);
@@ -206,7 +208,8 @@
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){recognizer=new SR();recognizer.lang=navigator.language||'en-US';recognizer.interimResults=false;recognizer.maxAlternatives=1;recognizer.onstart=()=>{listening=true;mic.classList.add('listening');orb.classList.add('listening');orbWrap.classList.add('active');status.textContent='Listening… speak naturally'};recognizer.onresult=e=>respond(e.results[0][0].transcript);recognizer.onerror=e=>{if(e.error!=='no-speech')toast(e.error==='not-allowed'?'Allow microphone access in your browser to talk to KAIROZ.':'Voice input isn’t available right now.');status.textContent='Tap the microphone to start talking'};recognizer.onend=()=>{listening=false;mic.classList.remove('listening');orb.classList.remove('listening');orbWrap.classList.remove('active');if(status.textContent==='Listening… speak naturally')status.textContent='Tap the microphone to start talking'}};
   mic.onclick=()=>{if(!recognizer){toast('Voice input needs a browser with speech recognition. You can type below.');return}if(listening)recognizer.stop();else try{recognizer.start()}catch{toast('Voice input is already starting.')}};
-  $('#saveAI').onclick=()=>{try{KairozCore.saveSettings(localStorage,{model:$('#localModel').value.trim(),cloud:$('#cloudConsent').checked,memory:$('#memoryConsent').checked,provider:$('#cloudProvider').value});toast('AI settings saved.')}catch(error){toast(error.message)}};
+  $('#saveAI').onclick=()=>{try{KairozCore.saveSettings(localStorage,{model:$('#localModel').value.trim(),cloud:$('#cloudConsent').checked,memory:$('#memoryConsent').checked,history:$('#historyConsent').checked,provider:$('#cloudProvider').value});aiHistory=KairozCore.settings(localStorage).history?KairozCore.history(localStorage).slice(-10):[];toast('AI settings saved.')}catch(error){toast(error.message)}};
+  $('#clearHistory').onclick=()=>{KairozCore.clearHistory(localStorage);aiHistory=[];window.dispatchEvent(new Event('kairoz:clear-chat'));toast('Conversation history deleted.')};
   $('#clearMemory').onclick=()=>{KairozCore.clearMemory(localStorage);renderMemory();toast('Saved memories deleted.')};
   $('#settingsBtn').onclick=openSettingsModal;
   const installBtn=$('#installBtn');

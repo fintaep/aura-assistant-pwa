@@ -1,5 +1,23 @@
 # KAIROZ development
 
+## Desktop workspace and integrations
+
+The Windows launcher defaults `KAIROZ_WORKSPACE` to the repository folder. Set it to a different approved folder before starting the launcher to search that folder. Search missions inspect up to 500 supported text files, skip hidden directories and symlinks, and write checkpoints and reports under `.kairoz/`. Scheduled searches run only while the desktop server is running. Remove schedules in the workspace panel.
+
+The desktop vision panel accepts a file, an explicitly captured camera image, or a screen snapshot. It sends the image to the local Ollama model selected in the panel. A vision-capable model must be installed. Camera and screen permissions are requested by the browser.
+
+For Home Assistant, set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` and `HOME_ASSISTANT_ENTITIES` in the environment before starting the desktop server. Use a comma-separated allowlist such as `light.office,switch.desk,fan.room`. Use HTTPS or a trusted local network. Device actions require confirmation. The token stays in the server environment.
+
+## Optional LAN handoff
+
+Connect is disabled by default. Configure `KAIROZ_CONNECT=1`, `KAIROZ_CONNECT_HOST` with the desktop's LAN hostname or IP, `KAIROZ_TLS_CERT` and `KAIROZ_TLS_KEY` with paths to a certificate and private key, and `KAIROZ_WORKSPACE` before starting the desktop launcher. The certificate must be trusted by the mobile device and cover the chosen host. Keep the private key outside the repository.
+
+The desktop panel shows a short-lived pairing code and HTTPS address. Paired browsers can send notes and files up to 5 MB to the workspace inbox. Sessions expire after 12 hours and can be revoked from the desktop. Files are stored without execution. This feature requires a reachable LAN and trusted TLS. Remote desktop and screen streaming are still pending.
+
+The settings dialog can export and restore an encrypted backup of local memories, opted-in conversation history, documents, missions, reminders and personal entries. The passphrase must contain at least 12 characters. Browser storage itself remains unencrypted.
+
+The full requested scope is tracked in [the feature acceptance checklist](FEATURE-ACCEPTANCE.md). Partial entries require further implementation or verification.
+
 ## Frontend development
 
 React components live in `frontend/src/`. Vite builds the workspace bundle into `site/kairoz-workspace.js` for the PWA and desktop launcher.

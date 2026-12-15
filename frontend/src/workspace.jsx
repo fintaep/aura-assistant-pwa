@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 
@@ -17,14 +17,17 @@ function ChatComposer() {
 }
 
 function ChatBubbles() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(()=>window.KairozCore.settings(localStorage).history?
+    window.KairozCore.history(localStorage).map(m=>({id:crypto.randomUUID(),who:m.role,text:m.content})):[]);
   useEffect(()=>{
     function receive(event) {
       const item = {...event.detail, id:crypto.randomUUID()};
       setItems(old=>[...old,item].slice(-100));
     }
     window.addEventListener('kairoz:bubble',receive);
-    return ()=>window.removeEventListener('kairoz:bubble',receive);
+    const clear=()=>setItems([]);
+    window.addEventListener('kairoz:clear-chat',clear);
+    return ()=>{window.removeEventListener('kairoz:bubble',receive);window.removeEventListener('kairoz:clear-chat',clear)};
   },[]);
   useEffect(()=>{
     const log=document.getElementById('chatlog');
@@ -69,6 +72,304 @@ function MissionPanel() {
   </section>;
 }
 
+function WorkspaceSearch() {
+  const [enabled,setEnabled]=useState(false);
+  const [query,setQuery]=useState('');
+  const [result,setResult]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [history,setHistory]=useState([]);
+  const [schedules,setSchedules]=useState([]),[interval,setIntervalValue]=useState(1440);
+  function refreshSchedules() {
+    fetch('/api/schedules').then(r=>r.json()).then(d=>setSchedules(d.schedules||[])).catch(()=>{});
+  }
+  async function schedule(action,id) {
+    setError('');
+    try {
+      const r=await fetch('/api/schedules',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action,id,query,minutes:interval})});
+      const data=await r.json();if(!r.ok)throw Error(data.error||'Schedule failed.');
+      setSchedules(data.schedules);
+    } catch(e){setError(e.message);}
+  }
+  function refreshHistory() {
+    fetch('/api/mission-history').then(r=>r.json()).then(d=>setHistory(d.runs||[])).catch(()=>{});
+  }
+  useEffect(()=>{
+    if(location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210')
+      fetch('/api/mission-status').then(r=>r.json()).then(d=>{setEnabled(d.enabled);if(d.enabled){refreshHistory();refreshSchedules()}}).catch(()=>{});
+  },[]);
+  async function run(payload) {
+    setBusy(true);setError('');
+    try {
+      const response=await fetch('/api/mission-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data=await response.json();
+      if(!response.ok) throw Error(data.error||'Mission failed.');
+      setResult(data);
+    } catch(e) {setError(e.message);}
+    finally {setBusy(false);refreshHistory();}
+  }
+  if(!enabled) return null;
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">Workspace search mission</div></div>
+    <p className="voice-note">Search the configured desktop workspace and save a report in its .kairoz folder.</p>
+    <form onSubmit={e=>{e.preventDefault();run({query})}}>
+      <label>Search phrase<input required maxLength={200} value={query} onChange={e=>setQuery(e.target.value)} style={{width:'100%'}}/></label>
+      <button className="btn" disabled={busy}>{busy?'Running…':'Run search and save report'}</button>
+    </form>
+    <div>
+      <label>Repeat while desktop server runs<select value={interval} onChange={e=>setIntervalValue(Number(e.target.value))}>
+        <option value={60}>Hourly</option><option value={1440}>Daily</option>
+      </select></label>
+      <button className="btn" disabled={!query.trim()} onClick={()=>schedule('add')}>Schedule search</button>
+      {schedules.map(item=><div key={item.id}>{item.query} · {item.minutes===60?'Hourly':'Daily'}
+        <button className="small-link" onClick={()=>schedule('remove',item.id)}>Remove</button>
+      </div>)}
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {result && <div aria-live="polite">
+      <p>{result.status} · {result.completed.join(' → ')}</p>
+      {result.report && <p>Report: {result.report}</p>}
+      <ul>{result.matches.slice(0,20).map(m=><li key={m.file}>{m.file}:{m.line}</li>)}</ul>
+      {result.status==='failed' && <button className="btn" disabled={busy} onClick={()=>run({id:result.id})}>Resume mission</button>}
+    </div>}
+    {history.length>0 && <details><summary>Mission history</summary>
+      {history.map(item=><div key={item.id}>{item.query} · {item.status}
+        {['running','failed'].includes(item.status) && <button className="small-link" disabled={busy} onClick={()=>run({id:item.id})}>Resume</button>}
+      </div>)}
+    </details>}
+  </section>;
+}
+
+function SystemMonitor() {
+  const [snapshot,setSnapshot]=useState(null);
+  const [processes,setProcesses]=useState(null),[processError,setProcessError]=useState('');
+  const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
+  useEffect(()=>{
+    if(!desktop) return;
+    let active=true;
+    async function refresh() {
+      if(document.hidden) return;
+      try {
+        const response=await fetch('/api/system-status');
+        if(!response.ok) throw Error();
+        const data=await response.json();
+        if(active) setSnapshot(data);
+      } catch { if(active) setSnapshot(null); }
+    }
+    refresh();
+    const timer=setInterval(refresh,5000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[desktop]);
+  if(!desktop) return null;
+  const percent=(used,total)=>total?Math.round(used/total*100):null;
+  const metrics=snapshot?[
+    ['CPU',snapshot.cpu],
+    ['Memory',percent(snapshot.memory.total-snapshot.memory.free,snapshot.memory.total)],
+    ['Workspace disk',snapshot.disk?percent(snapshot.disk.total-snapshot.disk.available,snapshot.disk.total):null]
+  ]:[];
+  async function loadProcesses() {
+    try {
+      const response=await fetch('/api/processes');const data=await response.json();
+      if(!response.ok)throw Error(data.error||'Process diagnostics unavailable.');
+      setProcesses(data.processes);setProcessError('');
+    } catch(e){setProcessError(e.message);}
+  }
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">System monitor</div><span className="soon">LOCAL</span></div>
+    {!snapshot && <p className="voice-note">System data unavailable.</p>}
+    {metrics.map(([name,value])=><div key={name} style={{marginBottom:10}}>
+      <div style={{display:'flex',justifyContent:'space-between'}}><span>{name}</span><span>{value===null?'Unavailable':value+'%'}</span></div>
+      {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
+    </div>)}
+    <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
+    {processError && <p role="status">{processError}</p>}
+    {processes && <details open><summary>Highest cumulative CPU time</summary>
+      {processes.map(p=><div key={p.id}>{p.name} · {Math.round(p.memory/1048576)} MB</div>)}
+    </details>}
+  </section>;
+}
+
+function HomePanel() {
+  const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
+  const [devices,setDevices]=useState(null),[error,setError]=useState('');
+  async function refresh() {
+    try {
+      const response=await fetch('/api/home');const data=await response.json();
+      if(!response.ok)throw Error(data.error||'Home Assistant unavailable.');
+      setDevices(data.configured?data.entities:null);setError('');
+    } catch(e){setError(e.message);}
+  }
+  useEffect(()=>{if(desktop)refresh();},[desktop]);
+  async function toggle(device) {
+    const on=device.state!=='on';
+    if(!confirm((on?'Turn on ':'Turn off ')+device.name+'?'))return;
+    try {
+      const response=await fetch('/api/home',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({entity:device.id,on,confirmed:true})});
+      if(!response.ok)throw Error('Device action failed.');
+      await refresh();
+    } catch(e){setError(e.message);}
+  }
+  if(!desktop || (!devices && !error))return null;
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">Smart home</div><button className="small-link" onClick={refresh}>Refresh</button></div>
+    {error && <p role="alert">{error}</p>}
+    {devices?.map(device=><div key={device.id} style={{display:'flex',justifyContent:'space-between',gap:8,marginBottom:8}}>
+      <span>{device.name} · {device.state}</span>
+      <button className="btn" disabled={!['on','off'].includes(device.state)} onClick={()=>toggle(device)}>{device.state==='on'?'Turn off':'Turn on'}</button>
+    </div>)}
+  </section>;
+}
+
+function ConnectPanel() {
+  const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
+  const [info,setInfo]=useState(null),[items,setItems]=useState([]),[error,setError]=useState('');
+  async function refresh() {
+    try {
+      const data=await (await fetch('/api/connect-info')).json();setInfo(data);
+      if(data.enabled) {
+        const inbox=await (await fetch('/api/connect-inbox')).json();setItems(inbox.items||[]);
+      }
+    } catch(e){setError(e.message);}
+  }
+  useEffect(()=>{
+    if(!desktop)return;
+    refresh();const timer=setInterval(()=>{if(!document.hidden)refresh()},30000);
+    return ()=>clearInterval(timer);
+  },[desktop]);
+  async function revoke() {
+    if(!confirm('Revoke all paired device sessions?'))return;
+    await fetch('/api/connect-revoke',{method:'POST'});refresh();
+  }
+  if(!desktop || !info?.enabled)return null;
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">KAIROZ Connect</div></div>
+    <p>Open <a href={info.url} target="_blank" rel="noreferrer">{info.url}</a> on your device.</p>
+    <p>Pairing code <strong style={{color:'var(--cyan)',letterSpacing:'.15em'}}>{info.code}</strong></p>
+    <button className="btn" onClick={revoke}>Revoke paired sessions</button>
+    {error && <p role="alert">{error}</p>}
+    <details><summary>Device inbox ({items.length})</summary>
+      {items.map(item=><div key={item.id} style={{overflowWrap:'anywhere'}}>
+        {item.name?<a href={'/api/connect-file?id='+encodeURIComponent(item.id)} download={item.name}>File: {item.name}</a>:'Task: '+item.text}<div className="voice-note">{item.created}</div>
+      </div>)}
+      <p className="voice-note">Files are saved in .kairoz/inbox inside the workspace.</p>
+    </details>
+  </section>;
+}
+
+function VisionPanel() {
+  const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
+  const [image,setImage]=useState(''),[model,setModel]=useState('llava');
+  const [prompt,setPrompt]=useState('Describe this image.'),[answer,setAnswer]=useState('');
+  const [camera,setCamera]=useState(false),[busy,setBusy]=useState(false);
+  const video=useRef(null),stream=useRef(null);
+  function stop() {stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera(false);}
+  useEffect(()=>()=>stream.current?.getTracks().forEach(t=>t.stop()),[]);
+  function capture(source) {
+    const width=source.videoWidth||source.width,height=source.videoHeight||source.height;
+    if(!width||!height) throw Error('Image is not ready.');
+    const scale=Math.min(1,1600/Math.max(width,height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+    setImage(canvas.toDataURL('image/jpeg',.85));setAnswer('');
+  }
+  async function startCamera() {
+    try {
+      stream.current=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      setCamera(true);
+    } catch {setAnswer('Camera permission was denied or unavailable.');}
+  }
+  useEffect(()=>{if(camera && video.current) video.current.srcObject=stream.current;},[camera]);
+  async function screen() {
+    let sharing;
+    try {
+      sharing=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      const source=document.createElement('video');source.srcObject=sharing;source.muted=true;
+      await source.play();capture(source);source.srcObject=null;
+    } catch {setAnswer('Screen capture was cancelled or unavailable.');}
+    finally {sharing?.getTracks().forEach(t=>t.stop());}
+  }
+  async function file(event) {
+    const input=event.target,f=input.files[0];if(!f)return;
+    try {
+      if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10000000) throw Error('Choose a PNG, JPEG or WebP image under 10 MB.');
+      const bitmap=await createImageBitmap(f);capture(bitmap);bitmap.close();
+    } catch(e){setAnswer(e.message);}
+    finally{input.value='';}
+  }
+  async function analyze() {
+    setBusy(true);setAnswer('');
+    try {
+      const r=await fetch('/api/vision',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model,prompt,image:image.split(',')[1]})});
+      const data=await r.json();if(!r.ok)throw Error(data.error||'Vision unavailable.');
+      setAnswer(data.text||'The model returned no text.');
+    } catch(e){setAnswer(e.message);}
+    finally{setBusy(false);}
+  }
+  if(!desktop)return null;
+  return <section className="card" id="vision">
+    <div className="cardhead"><div className="cardtitle">Local vision</div><span className="soon">DESKTOP</span></div>
+    <p className="voice-note">Capture an image with permission and analyze it using a local Ollama vision model.</p>
+    <label>Vision model<input value={model} onChange={e=>setModel(e.target.value)}/></label>
+    <label>Image file<input type="file" accept="image/png,image/jpeg,image/webp" onChange={file}/></label>
+    <button className="btn" onClick={camera?stop:startCamera}>{camera?'Stop camera':'Start camera'}</button>
+    {camera && <div><video ref={video} autoPlay muted playsInline style={{width:'100%'}}/>
+      <button className="btn" onClick={()=>{try{capture(video.current)}catch(e){setAnswer(e.message)}finally{stop()}}}>Capture photo</button></div>}
+    <button className="btn" onClick={screen}>Capture screen</button>
+    {image && <div><img src={image} alt="Selected image for analysis" style={{width:'100%',borderRadius:8}}/>
+      <label>Question<input value={prompt} maxLength={1000} onChange={e=>setPrompt(e.target.value)}/></label>
+      <button className="btn" disabled={busy} onClick={analyze}>{busy?'Analyzing…':'Analyze locally'}</button>
+      <button className="small-link" onClick={()=>{setImage('');setAnswer('')}}>Clear</button></div>}
+    {answer && <p role="status" style={{whiteSpace:'pre-wrap'}}>{answer}</p>}
+  </section>;
+}
+
+function ProductivityPanel() {
+  const api=window.KairozProductivity;
+  const [items,setItems]=useState(()=>api.load(localStorage));
+  const [type,setType]=useState('todo'),[text,setText]=useState('');
+  const [amount,setAmount]=useState(''),[currency,setCurrency]=useState('INR');
+  const [error,setError]=useState('');
+  const refresh=()=>setItems(api.load(localStorage));
+  function submit(event) {
+    event.preventDefault();
+    try {api.add(localStorage,{type,text,amount,currency});setText('');setAmount('');setError('');refresh();}
+    catch(e){setError(e.message);}
+  }
+  const format=(cents,code)=>new Intl.NumberFormat(undefined,{style:'currency',currency:code}).format(cents/100);
+  return <section className="card" id="productivity">
+    <div className="cardhead"><div className="cardtitle">Personal workspace</div></div>
+    <form onSubmit={submit}>
+      <label>Entry type<select value={type} onChange={e=>setType(e.target.value)}>
+        <option value="todo">To-do</option><option value="note">Note</option><option value="expense">Expense</option>
+      </select></label>
+      <label>Text<input required maxLength={1000} value={text} onChange={e=>setText(e.target.value)} style={{width:'100%'}}/></label>
+      {type==='expense' && <div>
+        <label>Amount<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+        <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}>
+          {['INR','USD','EUR','GBP'].map(c=><option key={c}>{c}</option>)}
+        </select></label>
+      </div>}
+      <button className="btn">Add entry</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+    <div style={{maxHeight:260,overflow:'auto'}}>
+      {items.map(item=><div key={item.id} style={{display:'flex',gap:8,alignItems:'baseline',marginTop:8}}>
+        {item.type==='todo' && <input aria-label={'Complete '+item.text} type="checkbox" checked={item.done}
+          onChange={()=>{api.toggle(localStorage,item.id);refresh()}}/>}
+        <span style={{flex:1,overflowWrap:'anywhere',textDecoration:item.done?'line-through':undefined}}>
+          {item.type==='expense'?format(item.cents,item.currency)+' · ':item.type==='note'?'Note · ':''}{item.text}
+        </span>
+        <button className="small-link" onClick={()=>{api.remove(localStorage,item.id);refresh()}}>Remove</button>
+      </div>)}
+    </div>
+  </section>;
+}
+
 function DocumentsPanel() {
   const [docs, setDocs] = useState(() => window.KairozKnowledge.load(localStorage));
   const [error, setError] = useState('');
@@ -100,6 +401,39 @@ function ReminderModal() {
       <div className="field"><label htmlFor="reminderTime">When?</label><input id="reminderTime" type="datetime-local" required/></div>
       <div className="modal-actions"><button type="button" className="btn" id="cancelModal">Cancel</button><button className="btn primary">Save reminder</button></div>
     </form>
+  </div>;
+}
+
+function BackupControls() {
+  const [password,setPassword]=useState('');
+  const [message,setMessage]=useState('');
+  async function download() {
+    try {
+      const data=await window.KairozBackup.exportData(localStorage,password);
+      const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='kairoz-backup.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);setPassword('');setMessage('Encrypted backup downloaded.');
+    } catch(e){setMessage(e.message);}
+  }
+  async function restore(event) {
+    const input=event.target,file=input.files[0];if(!file)return;
+    try {
+      if(file.size>8000000) throw Error('Backup is too large.');
+      const data=await window.KairozBackup.decrypt(await file.text(),password);
+      if(!confirm('Replace matching local data with this backup?')) return;
+      window.KairozBackup.restore(localStorage,data);
+      setPassword('');setMessage('Backup restored. Reload to display restored data.');
+      window.dispatchEvent(new Event('kairoz:reminders'));
+    } catch(e){setMessage(e.message);}
+    finally{input.value='';}
+  }
+  return <div className="field">
+    <strong>Encrypted backup</strong>
+    <div className="voice-note">Protect memories, documents, missions, reminders and personal entries with a passphrase.</div>
+    <label>Passphrase<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters"/></label>
+    <button type="button" className="btn" onClick={download}>Download backup</button>
+    <label>Restore backup<input type="file" accept=".json,application/json" onChange={restore}/></label>
+    {message && <p role="status">{message}</p>}
   </div>;
 }
 
@@ -159,6 +493,9 @@ function SettingsModal() {
         <div className="voice-note">Use “remember …” to save a fact. Browser storage is not encrypted.</div>
         <button type="button" className="btn" id="clearMemory">Delete saved memories</button><div id="memoryList" className="voice-note"/>
         <button type="button" className="btn" id="saveAI">Save AI settings</button></div>
+      <div className="field"><label><input type="checkbox" id="historyConsent"/> Save conversation history on this device</label>
+        <div className="voice-note">History is stored unencrypted and may be included in AI requests.</div>
+        <button type="button" className="btn" id="clearHistory">Delete conversation history</button></div>
       <p>Choose your voice and save people you want to call or message by name.</p>
       <div className="field"><label htmlFor="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp" defaultValue=""><option value="">System default</option></select>
         <div className="voice-note" id="voiceHelp">Voice choices depend on your browser and device.</div></div>
@@ -172,6 +509,7 @@ function SettingsModal() {
         <button type="button" className="btn" id="deviceContactsBtn">Use phone contacts</button></div><div className="contact-list" id="contactList"/></div>
       <div className="field"><label>Hands-free mode</label><div className="voice-note">Always-on “Hey Kairoz” needs the Android companion and visible microphone notification. This browser version listens only while open.</div>
         <button type="button" className="btn" id="nativeListenBtn">Start hands-free listening</button></div>
+      <BackupControls/>
       <div className="settings-actions"><button type="button" className="btn" id="voiceDefaults">Reset voice</button>
         <button type="button" className="btn" id="previewVoice">Preview</button><button type="button" className="btn primary" id="saveVoice">Save voice</button></div>
     </section>
@@ -180,7 +518,7 @@ function SettingsModal() {
 
 flushSync(()=>{
   const root = document.getElementById('kairozWorkspace');
-  if (root) createRoot(root).render(<div style={{display:'contents'}}><DocumentsPanel/><MissionPanel/></div>);
+  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><ConnectPanel/><HomePanel/><VisionPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
   const composer = document.getElementById('chatComposer');
   const log = document.getElementById('chatlog');
   const modals = document.getElementById('kairozModals');

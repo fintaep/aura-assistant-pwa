@@ -4,17 +4,17 @@
   else root.KairozCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
   const providerIds = ['ovh','openai','gemini','claude','deepseek','grok'];
-  const defaults = { model: 'llama3.2', cloud: false, memory: false, provider:'ovh' };
+  const defaults = { model: 'llama3.2', cloud: false, memory: false, history:false, provider:'ovh' };
   const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1';
   function settings(storage) {
     try {
       const value = JSON.parse(storage.getItem(settingsKey) || '{}');
-      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true, provider:providerIds.includes(value.provider)?value.provider:'ovh' };
+      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true, history:value.history===true, provider:providerIds.includes(value.provider)?value.provider:'ovh' };
     } catch { return {...defaults}; }
   }
   function saveSettings(storage, value) {
     if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model)) throw Error('Enter a valid Ollama model name.');
-    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, provider:providerIds.includes(value.provider)?value.provider:'ovh'}));
+    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, history:!!value.history, provider:providerIds.includes(value.provider)?value.provider:'ovh'}));
   }
   function memories(storage) {
     try { const list = JSON.parse(storage.getItem(memoryKey) || '[]'); return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(-50) : []; }
@@ -27,6 +27,24 @@
     storage.setItem(memoryKey, JSON.stringify([...new Set([...memories(storage), fact])].slice(-50)));
   }
   function clearMemory(storage) { storage.removeItem(memoryKey); }
+  function removeMemory(storage,index) {
+    const facts=memories(storage);
+    if(!Number.isInteger(index) || index<0 || index>=facts.length) throw Error('Memory not found.');
+    facts.splice(index,1);storage.setItem(memoryKey,JSON.stringify(facts));
+  }
+  const historyKey='kairoz-history-v1';
+  function history(storage) {
+    try {
+      const data=JSON.parse(storage.getItem(historyKey)||'[]');
+      return Array.isArray(data)?data.filter(m=>m && ['user','assistant'].includes(m.role) &&
+        typeof m.content==='string').slice(-100):[];
+    } catch {return [];}
+  }
+  function appendHistory(storage,role,content) {
+    if(!settings(storage).history || !['user','assistant'].includes(role)) return;
+    storage.setItem(historyKey,JSON.stringify([...history(storage),{role,content:String(content).slice(0,16000)}].slice(-100)));
+  }
+  function clearHistory(storage){storage.removeItem(historyKey);}
   async function ask({question, history = [], documents = [], storage, fetcher = fetch}) {
     const prefs = settings(storage);
     const facts = prefs.memory ? memories(storage) : [];
@@ -65,5 +83,5 @@
     }, 90000);
     return {answer, provider:'cloud'};
   }
-  return {settings, saveSettings, memories, remember, clearMemory, ask};
+  return {settings, saveSettings, memories, remember, clearMemory, removeMemory, history, appendHistory, clearHistory, ask};
 });

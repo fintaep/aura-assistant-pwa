@@ -1,5 +1,5 @@
-const CACHE_NAME = 'aura-shell-v14';
-const SHELL = ['./', './index.html', './kairoz-core.js', './kairoz-missions.js', './kairoz-knowledge.js', './kairoz-workspace.js', './kairoz-theme.css', './kairoz-core-orb.svg', './manifest.webmanifest', './icon-192.svg', './icon-512.svg'];
+const CACHE_NAME = 'aura-shell-v16';
+const SHELL = ['./', './index.html', './kairoz-core.js', './kairoz-missions.js', './kairoz-knowledge.js', './kairoz-productivity.js', './kairoz-backup.js', './kairoz-workspace.js', './kairoz-theme.css', './kairoz-core-orb.svg', './manifest.webmanifest', './icon-192.svg', './icon-512.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

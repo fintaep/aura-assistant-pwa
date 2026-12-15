@@ -23,3 +23,21 @@ test('desktop serves assets and limits local inference to same-origin requests',
   assert.equal(calls[0].body.stream,false);
   assert.equal((await fetch(base + '/api/chat')).status,404);
 });
+test('vision accepts local images only through the same-origin endpoint',async t=>{
+  let request;
+  const server=createServer({fetcher:async (url,opts)=>{
+    request={url,body:JSON.parse(opts.body)};
+    return {ok:true,json:async()=>({message:{content:'A pixel'}})};
+  }});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>new Promise(r=>server.close(r)));
+  const base='http://127.0.0.1:'+server.address().port;
+  const body=JSON.stringify({model:'llava',prompt:'Describe',image:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII='});
+  const post=origin=>fetch(base+'/api/vision',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body});
+  assert.equal((await post('https://example.com')).status,403);
+  const response=await post(base);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).text,'A pixel');
+  assert.equal(request.url,'http://127.0.0.1:11434/api/chat');
+  assert.equal(request.body.messages[0].images.length,1);
+});

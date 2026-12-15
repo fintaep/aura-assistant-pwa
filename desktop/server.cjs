@@ -2,6 +2,11 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const providers = require('../backend/providers.cjs');
+const missions = require('../backend/missions.cjs');
+const {createMonitor,processes}=require('../backend/system-status.cjs');
+const scheduler=require('../backend/scheduler.cjs');
+const home=require('../backend/home-assistant.cjs');
+const connect=require('../backend/connect.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -11,6 +16,8 @@ const assets = new Map([
   ['/kairoz-core.js', ['kairoz-core.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-missions.js', ['kairoz-missions.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-knowledge.js', ['kairoz-knowledge.js', 'text/javascript; charset=utf-8']],
+  ['/kairoz-productivity.js', ['kairoz-productivity.js', 'text/javascript; charset=utf-8']],
+  ['/kairoz-backup.js', ['kairoz-backup.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-workspace.js', ['kairoz-workspace.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
@@ -18,7 +25,8 @@ const assets = new Map([
   ['/icon-512.svg', ['icon-512.svg', 'image/svg+xml']],
   ['/aura-orb-reference.mp4', ['aura-orb-reference.mp4', 'video/mp4']]
 ]);
-function createServer({fetcher = fetch, env = process.env} = {}) {
+function createServer({fetcher = fetch, env = process.env, connectService = null} = {}) {
+  const monitor=createMonitor(env);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
@@ -29,6 +37,115 @@ function createServer({fetcher = fetch, env = process.env} = {}) {
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Invalid host'});
     if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, {error:'Invalid origin'});
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, {error:'Cross-site request denied'});
+    if(req.method==='GET' && req.url==='/api/connect-info')
+      return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
+    if(req.method==='GET' && req.url==='/api/connect-inbox') {
+      if(!connectService)return send(200,{items:[]});
+      try{return send(200,{items:await connect.listInbox(env)});}
+      catch{return send(400,{error:'Inbox unavailable'});}
+    }
+    if(req.method==='GET' && req.url.startsWith('/api/connect-file?') && connectService) {
+      try {
+        const id=new URL(req.url,'http://localhost').searchParams.get('id');
+        const data=await connect.readFile(env,id);
+        res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment',
+          'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        return res.end(data);
+      } catch{return send(404,{error:'File unavailable'});}
+    }
+    if(req.method==='POST' && req.url==='/api/connect-revoke') {
+      if(req.headers.origin!=='http://'+req.headers.host || !connectService)return send(403,{error:'Request denied'});
+      connectService.pairing.revoke();return send(200,{ok:true});
+    }
+    if (req.method === 'GET' && req.url === '/api/system-status') {
+      try { return send(200,await monitor()); }
+      catch { return send(503,{error:'System status unavailable'}); }
+    }
+    if(req.method==='GET' && req.url==='/api/processes') {
+      try{return send(200,{processes:await processes()});}
+      catch{return send(503,{error:'Process diagnostics unavailable'});}
+    }
+    if(req.method==='GET' && req.url==='/api/home') {
+      try{return send(200,await home.states(env,fetcher));}
+      catch{return send(502,{error:'Home Assistant unavailable'});}
+    }
+    if(req.method==='POST' && req.url==='/api/home') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>1024)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
+        await home.setState(env,body.entity,body.on,fetcher);
+        return send(200,{ok:true});
+      } catch{return send(400,{error:'Device action failed or is not allowed'});}
+    }
+    if(req.method==='GET' && req.url==='/api/schedules') {
+      try{return send(200,{schedules:await scheduler.read(env)});}
+      catch{return send(400,{error:'Workspace schedules unavailable'});}
+    }
+    if(req.method==='POST' && req.url==='/api/schedules') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(body.action==='add') await scheduler.add(env,body.query,body.minutes);
+        else if(body.action==='remove' && typeof body.id==='string') await scheduler.remove(env,body.id);
+        else return send(400,{error:'Invalid schedule action'});
+        return send(200,{schedules:await scheduler.read(env)});
+      } catch {return send(400,{error:'Could not update schedules'});}
+    }
+    if (req.method === 'POST' && req.url === '/api/vision') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req) {
+          size+=chunk.length;if(size>6000000) return send(413,{error:'Image too large'});
+          chunks.push(chunk);
+        }
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model||'') ||
+          typeof body.prompt!=='string' || body.prompt.length>1000 ||
+          typeof body.image!=='string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.image))
+          return send(400,{error:'Invalid image request'});
+        const image=Buffer.from(body.image,'base64');
+        if(!(image.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')) ||
+          image.subarray(0,3).equals(Buffer.from('ffd8ff','hex'))))
+          return send(400,{error:'Use a PNG or JPEG image'});
+        const response=await fetcher('http://127.0.0.1:11434/api/chat',{
+          method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
+          body:JSON.stringify({model:body.model,stream:false,messages:[{role:'user',content:body.prompt,images:[body.image]}]}),
+          signal:AbortSignal.timeout(120000)
+        });
+        if(!response.ok) return send(502,{error:'Local vision model unavailable'});
+        const data=await response.json();
+        return send(200,{text:typeof data.message?.content==='string'?data.message.content:''});
+      } catch {return send(502,{error:'Local vision model unavailable'});}
+    }
+    if (req.method === 'GET' && req.url === '/api/mission-status')
+      return send(200, {enabled:!!env.KAIROZ_WORKSPACE});
+    if (req.method === 'GET' && req.url === '/api/mission-history') {
+      try { return send(200,{runs:await missions.list(env)}); }
+      catch { return send(400,{error:'Workspace unavailable'}); }
+    }
+    if (req.method === 'POST' && req.url === '/api/mission-run') {
+      if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
+        return send(403, {error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await (const chunk of req) {
+          size+=chunk.length;
+          if(size>4096) return send(413,{error:'Request too large'});
+          chunks.push(chunk);
+        }
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        return send(200,await missions.execute({query:body.query,id:body.id},env));
+      } catch { return send(400,{error:'Mission could not start. Check workspace configuration and permissions.'}); }
+    }
     if (req.method === 'GET' && req.url === '/api/providers') return send(200, {providers:providers.configured(env)});
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
       if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
@@ -69,8 +186,14 @@ function createServer({fetcher = fetch, env = process.env} = {}) {
   return server;
 }
 if (require.main === module) {
-  const server = createServer();
-  server.on('error', error => { console.error('KAIROZ server:', error.message); process.exitCode = 1; });
-  server.listen(3210, '127.0.0.1', () => console.log('KAIROZ: http://127.0.0.1:3210'));
+  (async()=>{
+    const connectService=await connect.startConnect(process.env);
+    const server=createServer({connectService});
+    server.on('error',error=>{console.error('KAIROZ server:',error.message);process.exitCode=1;connectService?.server.close();});
+    server.listen(3210,'127.0.0.1',()=>{
+      scheduler.start(process.env);
+      console.log('KAIROZ: http://127.0.0.1:3210');
+    });
+  })().catch(error=>{console.error('KAIROZ startup:',error.message);process.exitCode=1;});
 }
 module.exports = {createServer};
