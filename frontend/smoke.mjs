@@ -31,6 +31,10 @@ try {
     await page.getByLabel('Message KAIROZ').fill('What time is it?');
     await page.getByRole('button',{name:'Send message'}).click();
     await page.locator('.bubble.assistant').waitFor();
+    await page.getByLabel('Message KAIROZ').fill('Who are you?');
+    await page.getByRole('button',{name:'Send message'}).click();
+    await page.locator('.bubble.assistant').filter({hasText:'KAIROZ'}).waitFor();
+    assert.ok(!(await page.locator('.bubble.assistant').allTextContents()).some(text=>/\bAura\b/.test(text)));
     await page.locator('#settingsBtn').click();
     await page.locator('#localModel').fill('llama3.2');
     await page.locator('#memoryConsent').check();

@@ -100,7 +100,7 @@ class MainActivity : Activity() {
 
     private fun requestContacts() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            toastToPage("Aura can now use your phone contacts.")
+            toastToPage("KAIROZ can now use your phone contacts.")
         } else requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS)
     }
 

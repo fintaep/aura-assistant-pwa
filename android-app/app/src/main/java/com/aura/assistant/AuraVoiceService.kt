@@ -121,8 +121,8 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Aura hands-free microphone", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Visible status while Aura listens for its wake phrase"
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, "KAIROZ hands-free microphone", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Visible status while KAIROZ listens for its wake phrase"
             })
         }
     }
@@ -131,7 +131,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         val stop = PendingIntent.getService(this, 1, Intent(this, AuraVoiceService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Aura is listening")
+            .setContentTitle("KAIROZ is listening")
             .setContentText("Say “Hey Kairoz”. Tap Stop to turn off the microphone.")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -168,7 +168,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     private fun handlePhrase(raw: String) {
         val phrase = raw.trim()
         val lower = phrase.lowercase(Locale.getDefault())
-        val wake = listOf("hey kairoz", "hey kairos", "hey aura", "hey ora", "aura").map { it to lower.indexOf(it) }.filter { it.second >= 0 }.minByOrNull { it.second }
+        val wake = listOf("hey kairoz", "hey kairos").map { it to lower.indexOf(it) }.filter { it.second >= 0 }.minByOrNull { it.second }
         val wakeIndex = wake?.second ?: -1
         if (awaitingCommand) {
             awaitingCommand = false
@@ -192,7 +192,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun executeCommand(raw: String): String? {
         val s = raw.trim().lowercase(Locale.getDefault())
-        if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "I’m Aura, your personal assistant."
+        if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "I’m KAIROZ, your personal assistant."
         if (Regex("\\b(what(?:'s| is)?\\s+)?(?:the\\s+)?(?:current\\s+)?time\\b").containsMatchIn(s)) {
             return "It is " + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) + "."
         }
@@ -207,7 +207,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= 23 && !manager.isNotificationPolicyAccessGranted) {
                 postSettingsNotification("Allow Do Not Disturb access", Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                return "Tap the Aura notification to allow silent mode access, then say it again."
+                return "Tap the KAIROZ notification to allow silent mode access, then say it again."
             }
             if (Build.VERSION.SDK_INT >= 23) manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
             return "Silent mode is on."
@@ -232,9 +232,9 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             speak(message)
             return
         }
-        showOrb("Aura is thinking…")
+        showOrb("KAIROZ is thinking…")
         Thread {
-            var responseText = "I couldn’t reach Aura AI right now. Please try again in a moment."
+            var responseText = "I couldn’t reach KAIROZ AI right now. Please try again in a moment."
             try {
                 val connection = (URL("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
@@ -244,7 +244,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
                     setRequestProperty("Content-Type", "application/json")
                 }
                 val messages = org.json.JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", "You are Aura, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; Aura only performs those through its explicit device command handlers."))
+                    .put(JSONObject().put("role", "system").put("content", "You are KAIROZ, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; KAIROZ only performs those through its explicit device command handlers."))
                     .put(JSONObject().put("role", "user").put("content", question))
                 val body = JSONObject().put("model", "Qwen3.5-397B-A17B").put("messages", messages).put("temperature", 0.6).put("max_tokens", 420)
                 connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -287,17 +287,17 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun callPerson(name: String): String {
-        val target = findNumber(name) ?: return "I couldn’t find $name. Open Aura and allow Contacts access, then try again."
+        val target = findNumber(name) ?: return "I couldn’t find $name. Open KAIROZ and allow Contacts access, then try again."
         val action = if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) Intent.ACTION_CALL else Intent.ACTION_DIAL
         val callIntent = Intent(action, Uri.fromParts("tel", target.second.filter { it.isDigit() || it in "+*#,;" }, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try { startActivity(callIntent); "Calling ${target.first}." } catch (_: Exception) {
             postSettingsNotification("Tap to call ${target.first}", Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", target.second, null)))
-            "I’ve prepared a call to ${target.first}. Tap the Aura notification to continue."
+            "I’ve prepared a call to ${target.first}. Tap the KAIROZ notification to continue."
         }
     }
 
     private fun messagePerson(name: String, body: String): String {
-        val target = findNumber(name) ?: return "I couldn’t find $name. Open Aura and allow Contacts access, then try again."
+        val target = findNumber(name) ?: return "I couldn’t find $name. Open KAIROZ and allow Contacts access, then try again."
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             return try {
                 @Suppress("DEPRECATION")
@@ -312,7 +312,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", body).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try { startActivity(intent); "I’ve opened a message to $name. Review it and press send." } catch (_: Exception) {
             postSettingsNotification("Tap to message $name", intent)
-            "I’ve prepared a message to $name. Tap the Aura notification to continue."
+            "I’ve prepared a message to $name. Tap the KAIROZ notification to continue."
         }
     }
 
@@ -350,7 +350,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             }
             val orb = AuraOrbView(this)
             root.addView(orb, LinearLayout.LayoutParams(dp(210), dp(210)))
-            val text = TextView(this).apply { setTextColor(-1); textSize = 16f; gravity = Gravity.CENTER; maxLines = 3; setText("Aura") }
+            val text = TextView(this).apply { setTextColor(-1); textSize = 16f; gravity = Gravity.CENTER; maxLines = 3; setText("KAIROZ") }
             root.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             val close = Button(this).apply { setText("Close"); setOnClickListener { removeOrb() } }
             root.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))

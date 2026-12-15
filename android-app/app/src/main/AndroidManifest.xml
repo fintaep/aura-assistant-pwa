@@ -14,7 +14,8 @@
 
     <application
         android:allowBackup="false"
-        android:label="Aura Assistant Mobile"
+        android:label="KAIROZ"
+        android:icon="@drawable/kairoz_icon"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity

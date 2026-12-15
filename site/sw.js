@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-shell-v13';
+const CACHE_NAME = 'aura-shell-v14';
 const SHELL = ['./', './index.html', './kairoz-core.js', './kairoz-missions.js', './kairoz-knowledge.js', './kairoz-workspace.js', './kairoz-theme.css', './kairoz-core-orb.svg', './manifest.webmanifest', './icon-192.svg', './icon-512.svg'];
 
 self.addEventListener('install', event => {
