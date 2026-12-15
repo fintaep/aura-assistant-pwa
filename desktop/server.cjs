@@ -4,6 +4,8 @@ const path = require('node:path');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/kairoz-theme.css', ['kairoz-theme.css', 'text/css; charset=utf-8']],
+  ['/kairoz-core-orb.svg', ['kairoz-core-orb.svg', 'image/svg+xml']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/kairoz-core.js', ['kairoz-core.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-missions.js', ['kairoz-missions.js', 'text/javascript; charset=utf-8']],

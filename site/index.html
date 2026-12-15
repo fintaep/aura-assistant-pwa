@@ -84,6 +84,7 @@
     @media(max-width:450px){.settings-actions{grid-template-columns:1fr 1fr}.settings-actions .btn:first-child{grid-column:1/-1}}
     @media(prefers-reduced-motion:reduce){.orb-video{display:none}}
   </style>
+  <link rel="stylesheet" href="./kairoz-theme.css">
   <script src="./kairoz-core.js"></script>
   <script src="./kairoz-missions.js"></script>
   <script src="./kairoz-knowledge.js"></script>
@@ -91,22 +92,23 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5c1.1 5.1 4.4 8.4 9.5 9.5-5.1 1.1-8.4 4.4-9.5 9.5C10.9 16.4 7.6 13.1 2.5 12 7.6 10.9 10.9 7.6 12 2.5Z" fill="white"/></svg></div><div><div class="brandname">kairoz</div><div class="brandtag">your personal assistant</div></div></div>
-    <div class="righttop"><button class="install-btn" id="installBtn" type="button">Install app</button><a class="install-btn android-link" href="https://github.com/fintaep/aura-assistant-pwa/releases/latest/download/Aura-Android.apk">Android app</a><div class="local-pill"><i></i> Ready when you are</div><button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l-.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button></div>
+    <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3h3v8l8-8h4l-9 9 9 9h-4l-8-8v8H5z" fill="white"/></svg></div><div><div class="brandname">kairoz</div><div class="brandtag">Personal AI workspace</div></div></div>
+    <nav class="workspace-nav" aria-label="Workspace"><a href="#overview">Overview</a><a href="#missions">Missions</a><a href="#documents">Documents</a><a href="#reminders">Reminders</a></nav>
+    <div class="righttop"><button class="install-btn" id="installBtn" type="button">Install app</button><a class="install-btn android-link" href="https://github.com/fintaep/aura-assistant-pwa/releases/latest/download/Aura-Android.apk">Android app</a><div class="local-pill"><i></i> Local-first</div><button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l-.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button></div>
   </header>
   <div class="layout">
-    <main class="main" aria-label="Talk to Aura">
+    <main class="main" id="overview" aria-label="KAIROZ command centre">
       <div class="greeting" id="greeting">Good day. <strong>What can I help with?</strong></div>
       <div class="chatlog" id="chatlog" aria-live="polite"></div>
-      <div class="orb-wrap" id="orbWrap"><div class="orb-halo"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="orb" id="orb"><video class="orb-video" id="orbVideo" src="./aura-orb-reference.mp4" autoplay loop muted playsinline preload="auto" aria-hidden="true"></video></div></div>
-      <div class="intro"><div class="eyebrow">Your assistant</div><h1>I'm here for you.</h1><p>Ask me anything, or tell me what’s on your mind.</p></div>
-      <div class="statusline" id="statusline" aria-live="polite">Tap the microphone to start talking</div>
+      <div class="orb-wrap" id="orbWrap"><div class="orb-halo"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="orb" id="orb"><img class="orb-grid" src="./kairoz-core-orb.svg" alt="" aria-hidden="true"></div></div>
+      <div class="intro"><div class="eyebrow">KAIROZ CORE</div><h1>Command centre</h1><p>Beyond Intelligence. Beyond Assistance.</p></div>
+      <div class="statusline" id="statusline" aria-live="polite">Voice input ready</div>
       <div class="controls">
         <button class="subcontrol" id="soundBtn" aria-label="Toggle voice responses" title="Toggle voice responses"><svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg></button>
         <button class="mic" id="micBtn" aria-label="Start voice input" title="Start voice input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5m-4 0h8" stroke-linecap="round"/></svg></button>
         <button class="subcontrol" id="addReminder" aria-label="Add a reminder" title="Add a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="hint">KAIROZ uses local AI first. Cloud fallback is optional.</div>
+      <div class="hint">Local AI first · Cloud fallback requires consent</div>
       <div id="chatComposer" style="display:contents"></div>
     </main>
     <aside class="side" aria-label="Your day and connections">

@@ -19,17 +19,23 @@ function ChatComposer() {
 function ChatBubbles() {
   const [items, setItems] = useState([]);
   useEffect(()=>{
-    const timers = new Set();
     function receive(event) {
       const item = {...event.detail, id:crypto.randomUUID()};
-      setItems(old=>[...old,item].slice(-4));
-      const timer = setTimeout(()=>{setItems(old=>old.filter(x=>x.id!==item.id));timers.delete(timer)},9000);
-      timers.add(timer);
+      setItems(old=>[...old,item].slice(-100));
     }
     window.addEventListener('kairoz:bubble',receive);
-    return ()=>{window.removeEventListener('kairoz:bubble',receive);timers.forEach(clearTimeout)};
+    return ()=>window.removeEventListener('kairoz:bubble',receive);
   },[]);
-  return items.map(item=><div key={item.id} className={'bubble '+item.who}>{item.text}</div>);
+  useEffect(()=>{
+    const log=document.getElementById('chatlog');
+    if(items.length && log) log.scrollTop=log.scrollHeight;
+  },[items]);
+  if (!items.length) return <div className="chat-suggestions">
+    <span>Quick commands</span>
+    {['What time is it?', 'Show my reminders', 'What can you do?'].map(command=>
+      <button key={command} onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:submit',{detail:command}))}>{command} <span aria-hidden="true">↗</span></button>)}
+  </div>;
+  return items.map(item=><div key={item.id} className={'bubble '+item.who}><small>{item.who==='user'?'You':'KAIROZ'}</small>{item.text}</div>);
 }
 
 function MissionPanel() {
@@ -45,7 +51,7 @@ function MissionPanel() {
       setTitle(''); setSteps(''); setError(''); refresh();
     } catch (e) { setError(e.message); }
   }
-  return <section className="card">
+  return <section className="card" id="missions">
     <div className="cardhead"><div className="cardtitle">KAIROZ missions</div></div>
     <form onSubmit={create}>
       <label>Mission name<input style={{width:'100%'}} value={title} maxLength={120} required onChange={e=>setTitle(e.target.value)} /></label>
@@ -77,7 +83,7 @@ function DocumentsPanel() {
     } catch (e) { setError(e.message); }
     finally { input.value = ''; }
   }
-  return <section className="card">
+  return <section className="card" id="documents">
     <div className="cardhead"><div className="cardtitle">Local documents</div></div>
     <p className="voice-note">Text files are stored unencrypted in this browser. Cloud fallback can send matching excerpts.</p>
     <label>Add text document<input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={importFile} style={{width:'100%'}} /></label>
@@ -116,7 +122,7 @@ function ReminderCards() {
     new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date(v));
   const next=items[0];
   return <>
-    <section className="card">
+    <section className="card" id="reminders">
       <div className="cardhead"><div className="cardtitle">Coming up</div><button className="small-link" id="addTop">+ Add reminder</button></div>
       {next?<div className="next"><div className="timebox">{time(next.time)}</div><div><div className="event-name">{next.title}</div><div className="event-meta">{date(next.time)}</div></div></div>:
         <div className="empty">Nothing scheduled yet. Add a reminder to get started.</div>}

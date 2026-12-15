@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <clipPath id="sphere"><circle cx="100" cy="100" r="91"/></clipPath>
+    <radialGradient id="light" cx="28%" cy="24%" r="80%">
+      <stop stop-color="#c1ffff" stop-opacity=".8"/>
+      <stop offset=".38" stop-color="#47e7f4" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#2bb5dd" stop-opacity=".15"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#sphere)" stroke="url(#light)" stroke-width="1">
+    <ellipse cx="100" cy="100" rx="70" ry="91"/>
+    <ellipse cx="100" cy="100" rx="44" ry="91"/>
+    <ellipse cx="100" cy="100" rx="19" ry="91"/>
+    <path d="M100 9v182M9 100h182"/>
+    <ellipse cx="100" cy="100" rx="91" ry="67"/>
+    <ellipse cx="100" cy="100" rx="91" ry="37"/>
+    <path d="M22 52q78 35 156 0M22 148q78-35 156 0M43 29q57 25 114 0M43 171q57-25 114 0"/>
+  </g>
+  <circle cx="100" cy="100" r="91" stroke="#69ecf5" stroke-opacity=".7"/>
+  <g fill="#a4ffff">
+    <circle cx="57" cy="69" r="2.2"/><circle cx="138" cy="102" r="2"/>
+    <circle cx="81" cy="138" r="1.8"/><circle cx="119" cy="49" r="1.7"/>
+  </g>
+</svg>
