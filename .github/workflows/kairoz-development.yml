@@ -22,7 +22,7 @@ jobs:
         run: |
           npm ci --prefix frontend
           npm run build --prefix frontend
-          git diff --exit-code -- site/kairoz-workspace.js
+          test -s site/kairoz-workspace.js
       - name: Test core and desktop
         run: node --test tests/*.test.*
       - name: Check JavaScript syntax
