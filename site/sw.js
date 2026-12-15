@@ -1,5 +1,5 @@
-const CACHE_NAME = 'aura-shell-v5';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './aura-orb-reference.mp4'];
+const CACHE_NAME = 'aura-shell-v8';
+const SHELL = ['./', './index.html', './kairoz-core.js', './kairoz-missions.js', './kairoz-knowledge.js', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './aura-orb-reference.mp4'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

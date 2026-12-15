@@ -134,7 +134,21 @@ class MainActivity : Activity() {
     }
 
     inner class AuraBridge(private val activity: MainActivity) {
-        @JavascriptInterface fun startBackgroundAssistant() = activity.runOnUiThread { beginListeningSetup() }
+        @JavascriptInterface fun startBackgroundAssistant() = activity.runOnUiThread {
+            android.app.AlertDialog.Builder(activity)
+                .setTitle("Hands-free listening")
+                .setMessage("Allow sending general voice questions to OVHcloud? Device commands remain on the phone.")
+                .setPositiveButton("Allow cloud and start") { _, _ ->
+                    getSharedPreferences("kairoz_privacy", MODE_PRIVATE).edit().putBoolean("background_cloud", true).apply()
+                    beginListeningSetup()
+                }
+                .setNegativeButton("Device commands only") { _, _ ->
+                    getSharedPreferences("kairoz_privacy", MODE_PRIVATE).edit().putBoolean("background_cloud", false).apply()
+                    beginListeningSetup()
+                }
+                .setNeutralButton("Cancel", null)
+                .show()
+        }
         @JavascriptInterface fun stopBackgroundAssistant() = activity.runOnUiThread { stopService(Intent(activity, AuraVoiceService::class.java)) }
         @JavascriptInterface fun requestDeviceContacts() = activity.runOnUiThread { requestContacts() }
         @JavascriptInterface fun getContactsJson(): String {

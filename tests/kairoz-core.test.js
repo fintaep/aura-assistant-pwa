@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../site/kairoz-core.js');
+function storage() {
+  const map = new Map();
+  return { getItem:k => map.get(k) ?? null, setItem:(k,v) => map.set(k,v), removeItem:k => map.delete(k) };
+}
+const ok = content => ({ok:true, json:async () => ({message:{content}})});
+test('memory requires consent and can be deleted', () => {
+  const s = storage();
+  assert.throws(() => core.remember(s,'fact'));
+  core.saveSettings(s,{model:'llama3.2',cloud:false,memory:true});
+  core.remember(s,'Prefers Tamil');
+  core.remember(s,'Prefers Tamil');
+  assert.deepEqual(core.memories(s),['Prefers Tamil']);
+  core.clearMemory(s);
+  assert.deepEqual(core.memories(s),[]);
+});
+test('local response is preferred', async () => {
+  const calls = [];
+  const result = await core.ask({question:'Hello',storage:storage(),fetcher:async url => {calls.push(url);return ok('Hi')}});
+  assert.equal(result.provider,'local');
+  assert.deepEqual(calls,['http://127.0.0.1:11434/api/chat']);
+});
+test('no cloud request without consent', async () => {
+  const calls = [];
+  await assert.rejects(core.ask({question:'Private',storage:storage(),fetcher:async url => {calls.push(url);throw Error('offline')}}), /Local AI unavailable/);
+  assert.equal(calls.length,1);
+});
+test('consented fallback includes enabled memory', async () => {
+  const s = storage();
+  core.saveSettings(s,{model:'llama3.2',cloud:true,memory:true});
+  core.remember(s,'Prefers Tamil');
+  const result = await core.ask({question:'Hello',storage:s,fetcher:async (url,opts) => {
+    if(url.includes('127.0.0.1')) throw Error('offline');
+    assert.match(JSON.parse(opts.body).messages[0].content,/Prefers Tamil/);
+    return {ok:true,json:async()=>({choices:[{message:{content:'Hello'}}]})};
+  }});
+  assert.equal(result.provider,'cloud');
+});
+test('invalid model names rejected', () => {
+  assert.throws(()=>core.saveSettings(storage(),{model:'bad model'}));
+});

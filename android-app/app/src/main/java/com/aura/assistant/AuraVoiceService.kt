@@ -132,7 +132,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Aura is listening")
-            .setContentText("Say “Hey Aura”. Tap Stop to turn off the microphone.")
+            .setContentText("Say “Hey Kairoz”. Tap Stop to turn off the microphone.")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_media_pause, "Stop", stop)
@@ -168,14 +168,15 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     private fun handlePhrase(raw: String) {
         val phrase = raw.trim()
         val lower = phrase.lowercase(Locale.getDefault())
-        val wakeIndex = listOf("hey aura", "hey ora", "aura").map { lower.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
+        val wake = listOf("hey kairoz", "hey kairos", "hey aura", "hey ora", "aura").map { it to lower.indexOf(it) }.filter { it.second >= 0 }.minByOrNull { it.second }
+        val wakeIndex = wake?.second ?: -1
         if (awaitingCommand) {
             awaitingCommand = false
             runCommand(phrase)
             return
         }
         if (wakeIndex < 0) { handler.postDelayed({ startListening() }, 350); return }
-        val trigger = if (lower.startsWith("hey aura", wakeIndex)) 8 else if (lower.startsWith("hey ora", wakeIndex)) 7 else 4
+        val trigger = wake?.first?.length ?: 0
         val command = phrase.substring((wakeIndex + trigger).coerceAtMost(phrase.length)).trim().trimStart(',', ':', '.', ' ')
         showOrb(if (command.isBlank()) "Listening…" else command)
         if (command.isBlank()) { awaitingCommand = true; speak("Yes?") } else runCommand(command)
@@ -224,6 +225,13 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun askAuraAI(question: String) {
+        if (!getSharedPreferences("kairoz_privacy", MODE_PRIVATE).getBoolean("background_cloud", false)) {
+            val message = "Local voice AI is unavailable on this device. Open hands-free settings to allow cloud answers."
+            showOrb(message)
+            MainActivity.deliverVoiceResult(question, message)
+            speak(message)
+            return
+        }
         showOrb("Aura is thinking…")
         Thread {
             var responseText = "I couldn’t reach Aura AI right now. Please try again in a moment."

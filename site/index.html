@@ -84,11 +84,14 @@
     @media(max-width:450px){.settings-actions{grid-template-columns:1fr 1fr}.settings-actions .btn:first-child{grid-column:1/-1}}
     @media(prefers-reduced-motion:reduce){.orb-video{display:none}}
   </style>
+  <script src="./kairoz-core.js"></script>
+  <script src="./kairoz-missions.js"></script>
+  <script src="./kairoz-knowledge.js"></script>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5c1.1 5.1 4.4 8.4 9.5 9.5-5.1 1.1-8.4 4.4-9.5 9.5C10.9 16.4 7.6 13.1 2.5 12 7.6 10.9 10.9 7.6 12 2.5Z" fill="white"/></svg></div><div><div class="brandname">aura</div><div class="brandtag">your personal assistant</div></div></div>
+    <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5c1.1 5.1 4.4 8.4 9.5 9.5-5.1 1.1-8.4 4.4-9.5 9.5C10.9 16.4 7.6 13.1 2.5 12 7.6 10.9 10.9 7.6 12 2.5Z" fill="white"/></svg></div><div><div class="brandname">kairoz</div><div class="brandtag">your personal assistant</div></div></div>
     <div class="righttop"><button class="install-btn" id="installBtn" type="button">Install app</button><a class="install-btn android-link" href="https://github.com/fintaep/aura-assistant-pwa/releases/latest/download/Aura-Android.apk">Android app</a><div class="local-pill"><i></i> Ready when you are</div><button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l-.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button></div>
   </header>
   <div class="layout">
@@ -103,10 +106,28 @@
         <button class="mic" id="micBtn" aria-label="Start voice input" title="Start voice input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5m-4 0h8" stroke-linecap="round"/></svg></button>
         <button class="subcontrol" id="addReminder" aria-label="Add a reminder" title="Add a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="hint">Aura AI uses OVHcloud AI for general questions. Device actions stay on your device.</div>
+      <div class="hint">KAIROZ uses local AI first. Cloud fallback is optional.</div>
       <form class="chatbar" id="chatForm"><input id="chatInput" placeholder="Type a message to Aura…" aria-label="Message Aura" autocomplete="off"><button class="send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 14-7-5 14-3-6-6-1Z" stroke-linejoin="round"/><path d="m11 13 4-4" stroke-linecap="round"/></svg></button></form>
     </main>
     <aside class="side" aria-label="Your day and connections">
+      <section class="card">
+        <div class="cardhead"><div class="cardtitle">Local documents</div></div>
+        <p class="voice-note">Import text files for chat context. Stored unencrypted in this browser. Cloud fallback can send matching excerpts.</p>
+        <label for="documentFile">Add text document</label>
+        <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,text/plain" style="width:100%">
+        <div id="documentList" aria-live="polite"></div>
+      </section>
+      <section class="card">
+        <div class="cardhead"><div class="cardtitle">KAIROZ missions</div></div>
+        <form id="missionForm">
+          <label for="missionTitle">Mission name</label>
+          <input id="missionTitle" maxlength="120" required placeholder="Project name" style="width:100%">
+          <label for="missionSteps">Steps, one per line</label>
+          <textarea id="missionSteps" required rows="3" placeholder="Review requirements" style="width:100%;background:#13121c;color:inherit;border:1px solid #ffffff30;border-radius:10px;padding:8px;font:inherit"></textarea>
+          <button class="btn" type="submit">Create mission</button>
+        </form>
+        <div id="missionList" aria-live="polite"></div>
+      </section>
       <section class="card"><div class="cardhead"><div class="cardtitle">Coming up</div><button class="small-link" id="addTop">+ Add reminder</button></div><div id="nextEvent"></div></section>
       <section class="card"><div class="cardhead"><div class="cardtitle">Today</div><div id="todayLabel" style="font-size:12px;color:var(--muted)"></div></div><div class="events" id="events"></div></section>
       <section class="card"><div class="cardhead"><div class="cardtitle">Your connections</div></div>
@@ -115,11 +136,11 @@
       </section>
     </aside>
   </div>
-  <footer><span>Aura · AI chat by OVHcloud · actions on your device</span><button id="privacyBtn">Privacy & capabilities</button></footer>
+  <footer><span>KAIROZ · local-first AI</span><button id="privacyBtn">Privacy & capabilities</button></footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><form class="modal" id="reminderForm"><h2 id="modalTitle">Add a reminder</h2><p>It will be saved in this browser on this device.</p><div class="field"><label for="reminderTitle">What should I remind you about?</label><input id="reminderTitle" required maxlength="90" placeholder="e.g. Call the dentist"></div><div class="field"><label for="reminderTime">When?</label><input id="reminderTime" type="datetime-local" required></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancel</button><button class="btn primary">Save reminder</button></div></form></div>
-<div class="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section class="modal settings-modal"><h2 id="settingsTitle">Voice & contacts</h2><p>Choose Aura’s voice and save the people you want to call or message by name.</p><div class="field"><label for="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp"><option value="">System default</option></select><div class="voice-note" id="voiceHelp">Voice choices depend on your browser and device.</div></div><div class="field"><label class="range-label" for="voiceRate"><span>Speaking rate</span><output id="rateValue" class="range-value">1.00×</output></label><input id="voiceRate" type="range" min="0.75" max="1.25" step="0.05" value="1"></div><div class="field"><label class="range-label" for="voicePitch"><span>Pitch</span><output id="pitchValue" class="range-value">1.06</output></label><input id="voicePitch" type="range" min="0.75" max="1.25" step="0.05" value="1.05"></div><div class="field"><label>Contact shortcuts</label><div class="contact-grid"><input id="contactName" autocomplete="name" placeholder="Contact name"><input id="contactPhone" autocomplete="tel" inputmode="tel" placeholder="Phone number"><button type="button" class="btn primary" id="saveContact">Save contact</button><button type="button" class="btn" id="deviceContactsBtn">Use phone contacts</button></div><div class="contact-list" id="contactList"></div></div><div class="field"><label>Hands-free mode</label><div class="voice-note">Always-on “Hey Aura” needs the Android companion and visible microphone notification. This browser version listens only while open.</div><button type="button" class="btn" id="nativeListenBtn">Start hands-free listening</button></div><div class="settings-actions"><button type="button" class="btn" id="voiceDefaults">Reset voice</button><button type="button" class="btn" id="previewVoice">Preview</button><button type="button" class="btn primary" id="saveVoice">Save voice</button></div></section></div>
+<div class="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><section class="modal settings-modal"><h2 id="settingsTitle">KAIROZ settings</h2><div class="field"><label for="localModel">Local Ollama model</label><input id="localModel" placeholder="llama3.2"><div class="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div><div class="field"><label><input type="checkbox" id="cloudConsent"> Allow cloud fallback</label><div class="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to OVHcloud if local AI is unavailable.</div></div><div class="field"><label><input type="checkbox" id="memoryConsent"> Enable local memory</label><div class="voice-note">Use “remember …” to save a fact. Browser storage is not encrypted.</div><button type="button" class="btn" id="clearMemory">Delete saved memories</button><div id="memoryList" class="voice-note"></div><button type="button" class="btn" id="saveAI">Save AI settings</button></div><p>Choose Aura’s voice and save the people you want to call or message by name.</p><div class="field"><label for="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp"><option value="">System default</option></select><div class="voice-note" id="voiceHelp">Voice choices depend on your browser and device.</div></div><div class="field"><label class="range-label" for="voiceRate"><span>Speaking rate</span><output id="rateValue" class="range-value">1.00×</output></label><input id="voiceRate" type="range" min="0.75" max="1.25" step="0.05" value="1"></div><div class="field"><label class="range-label" for="voicePitch"><span>Pitch</span><output id="pitchValue" class="range-value">1.06</output></label><input id="voicePitch" type="range" min="0.75" max="1.25" step="0.05" value="1.05"></div><div class="field"><label>Contact shortcuts</label><div class="contact-grid"><input id="contactName" autocomplete="name" placeholder="Contact name"><input id="contactPhone" autocomplete="tel" inputmode="tel" placeholder="Phone number"><button type="button" class="btn primary" id="saveContact">Save contact</button><button type="button" class="btn" id="deviceContactsBtn">Use phone contacts</button></div><div class="contact-list" id="contactList"></div></div><div class="field"><label>Hands-free mode</label><div class="voice-note">Always-on “Hey Aura” needs the Android companion and visible microphone notification. This browser version listens only while open.</div><button type="button" class="btn" id="nativeListenBtn">Start hands-free listening</button></div><div class="settings-actions"><button type="button" class="btn" id="voiceDefaults">Reset voice</button><button type="button" class="btn" id="previewVoice">Preview</button><button type="button" class="btn primary" id="saveVoice">Save voice</button></div></section></div>
 <script>
 (()=>{
   const $=s=>document.querySelector(s), storeKey='aura-reminders-v1';
@@ -156,11 +177,12 @@
   function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
   function bubble(s,who){const el=document.createElement('div');el.className='bubble '+who;el.textContent=s;chatlog.append(el);while(chatlog.children.length>4)chatlog.firstChild.remove();setTimeout(()=>el.remove(),9000)}
   function speakWithPrefs(text,prefs){if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=voices.find(v=>v.voiceURI===prefs.voiceURI)||null;u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
-  async function askAuraAI(question){status.textContent='Aura is thinking…';orb.classList.add('speaking');aiHistory.push({role:'user',content:question});aiHistory=aiHistory.slice(-10);try{const response=await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'Qwen3.5-397B-A17B',messages:[{role:'system',content:'You are Aura, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; Aura only performs those through its explicit device command handlers.'},...aiHistory],temperature:0.6,max_tokens:420})});if(!response.ok)throw Error(`AI endpoint returned ${response.status}`);const data=await response.json(),answer=data.choices?.[0]?.message?.content?.trim();if(!answer)throw Error('Empty model response');aiHistory.push({role:'assistant',content:answer});bubble(answer,'assistant');say(answer)}catch(error){console.error('Aura AI request failed',error);const answer='I couldn’t reach Aura AI right now. Please try again in a moment.';bubble(answer,'assistant');say(answer)}finally{orb.classList.remove('speaking')}}
+  async function askAuraAI(question){status.textContent='KAIROZ is thinking…';orb.classList.add('speaking');try{const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage});aiHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});aiHistory=aiHistory.slice(-10);bubble(result.answer,'assistant');say(result.answer)}catch(error){bubble(error.message || 'AI unavailable.','assistant');say('AI is unavailable. Check your AI settings.')}finally{orb.classList.remove('speaking');status.textContent='Ready'}}
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
-  function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');$('#chatInput').value='';const s=q.toLowerCase().replace(/^\s*hey\s+aura[,:]?\s*/,'').trim();let answer;
+  function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');$('#chatInput').value='';const s=q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos|aura)[,:]?\s*/,'').trim();let answer;
     if(/\b(your name|who are you|what are you called|what's your name|what is your name)\b/.test(s)) answer="I'm Aura, your personal assistant. You can call me Aura — just like you'd talk to Siri.";
     else if(/\b(what(?:'s| is)?\s+)?(?:the\s+)?(?:current\s+)?time\b/.test(s))answer='It is '+new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date())+'.';
+    else if(/^remember\s+/i.test(q)){try{KairozCore.remember(localStorage,q.replace(/^remember\s+/i,''));answer='Saved to local memory.'}catch(error){answer=error.message}}
     else if(/\b(what can you do|help|capabilities)\b/.test(s)) answer='I can tell the time, create timed reminders, and open calls or messages for contacts saved in Settings. Always-on wake words and silent mode require the Android companion.';
     else if(/\b(?:set|add|create)?\s*(?:a\s+)?reminder\s+(?:for|in|after)\s+(\d+)\s*(?:minutes?|mins?|m)\b/.test(s)||/\bremind me\s+(?:in|after)\s+(\d+)\s*(?:minutes?|mins?)\b/.test(s)){const m=s.match(/\b(?:reminder\s+(?:for|in|after)|remind me\s+(?:in|after))\s+(\d+)\s*(?:minutes?|mins?|m)\b(?:\s+(?:to|for|about)\s+(.+))?/);if(m){addQuickReminder(m[2]||'Reminder',Number(m[1]));return}answer='Tell me how many minutes and what I should remind you about.'}
     else if(/\b(what.*schedule|what.*today|my reminders|coming up|what.*next)\b/.test(s)){const a=getItems().sort((x,y)=>new Date(x.time)-new Date(y.time));answer=a.length?'Your next reminder is '+a[0].title+' at '+timeText(a[0].time)+'.':'You have no reminders yet. Say “set reminder in 30 minutes”.'}
@@ -176,7 +198,8 @@
   function closeModal(){$('#modalBg').classList.remove('open')}
   function updateVoiceLabels(){$('#rateValue').textContent=`${Number($('#voiceRate').value).toFixed(2)}×`;$('#pitchValue').textContent=Number($('#voicePitch').value).toFixed(2)}
   function populateVoiceOptions(){const select=$('#voiceSelect'),wanted=select.value||voicePrefs.voiceURI,voices='speechSynthesis'in window?speechSynthesis.getVoices():[];select.replaceChildren(new Option('System default',''));voices.sort((a,b)=>Number(b.default)-Number(a.default)||a.name.localeCompare(b.name));for(const voice of voices)select.add(new Option(`${voice.name} · ${voice.lang}`,voice.voiceURI));select.value=voices.some(v=>v.voiceURI===wanted)?wanted:'';$('#voiceHelp').textContent=voices.length?'Voice choices come from this device and browser.':'No voice list is available yet; Aura can still use the system default.'}
-  function openSettingsModal(){populateVoiceOptions();renderContacts();$('#voiceSelect').value=voicePrefs.voiceURI;$('#voiceRate').value=voicePrefs.rate;$('#voicePitch').value=voicePrefs.pitch;updateVoiceLabels();$('#settingsBg').classList.add('open')}
+  function renderMemory(){const facts=KairozCore.memories(localStorage);$('#memoryList').textContent=facts.length?facts.join(' · '):'No saved memories.'}
+  function openSettingsModal(){const ai=KairozCore.settings(localStorage);$('#localModel').value=ai.model;$('#cloudConsent').checked=ai.cloud;$('#memoryConsent').checked=ai.memory;renderMemory();populateVoiceOptions();renderContacts();$('#voiceSelect').value=voicePrefs.voiceURI;$('#voiceRate').value=voicePrefs.rate;$('#voicePitch').value=voicePrefs.pitch;updateVoiceLabels();$('#settingsBg').classList.add('open')}
   function closeSettingsModal(){$('#settingsBg').classList.remove('open')}
   function draftVoicePrefs(){return{voiceURI:$('#voiceSelect').value,rate:Number($('#voiceRate').value),pitch:Number($('#voicePitch').value)}}
   $('#voiceRate').addEventListener('input',updateVoiceLabels);$('#voicePitch').addEventListener('input',updateVoiceLabels);
@@ -194,11 +217,61 @@
   $('#addReminder').onclick=$('#addTop').onclick=openModal;$('#cancelModal').onclick=closeModal;$('#modalBg').addEventListener('click',e=>{if(e.target===$('#modalBg'))closeModal()});
   $('#reminderForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('#reminderTitle').value.trim(),time=new Date($('#reminderTime').value);if(!title||isNaN(time)||time<=new Date()){toast('Choose a future time for your reminder.');return}if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch{}}const a=getItems();a.push({id:crypto.randomUUID?.()||String(Date.now()),title,time:time.toISOString()});setItems(a);closeModal();$('#reminderTitle').value='';toast('Reminder saved on this device.');say('Got it. I’ll remind you about '+title+' at '+timeText(time))});
   $('#events').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){setItems(getItems().filter(x=>x.id!==b.dataset.del));toast('Reminder removed.')}});
+  function renderDocuments(){
+    const root=$('#documentList');root.replaceChildren();
+    for(const doc of KairozKnowledge.load(localStorage)){
+      const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');
+      label.textContent=doc.name+' ';remove.type='button';remove.className='small-link';remove.textContent='Remove';
+      remove.onclick=()=>{KairozKnowledge.remove(localStorage,doc.name);renderDocuments()};
+      row.append(label,remove);root.append(row);
+    }
+  }
+  $('#documentFile').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      if(!/\.(txt|md|csv|json)$/i.test(file.name)||file.size>200000)throw Error('Choose a text, Markdown, CSV or JSON file under 200 KB.');
+      KairozKnowledge.add(localStorage,file.name,await file.text());renderDocuments();toast('Document saved locally.');
+    }catch(error){toast(error.message)}
+    finally{e.target.value=''}
+  };
+  renderDocuments();
+  function renderMissions(){
+    const root=$('#missionList');
+    root.replaceChildren();
+    for(const mission of KairozMissions.load(localStorage)){
+      const section=document.createElement('section');
+      section.style.cssText='margin-top:14px;border-top:1px solid #ffffff20;padding-top:10px';
+      const heading=document.createElement('strong');
+      heading.textContent=mission.title+' · '+KairozMissions.progress(mission)+'/'+mission.steps.length;
+      section.append(heading);
+      mission.steps.forEach((step,index)=>{
+        const label=document.createElement('label'),box=document.createElement('input');
+        label.style.cssText='display:flex;gap:8px;align-items:baseline;margin:6px 0';
+        box.type='checkbox';box.checked=step.done;
+        box.onchange=()=>{KairozMissions.toggle(localStorage,mission.id,index);renderMissions()};
+        label.append(box,document.createTextNode(step.text));section.append(label);
+      });
+      const remove=document.createElement('button');
+      remove.type='button';remove.className='small-link';remove.textContent='Delete mission';
+      remove.onclick=()=>{if(confirm('Delete this mission?')){KairozMissions.remove(localStorage,mission.id);renderMissions()}};
+      section.append(remove);root.append(section);
+    }
+  }
+  $('#missionForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    try{
+      KairozMissions.create(localStorage,$('#missionTitle').value,$('#missionSteps').value.split('\n'));
+      e.target.reset();renderMissions();
+    }catch(error){toast(error.message)}
+  });
+  renderMissions();
   $('#chatForm').addEventListener('submit',e=>{e.preventDefault();respond($('#chatInput').value)});
   $('#soundBtn').onclick=()=>{voiceOn=!voiceOn;$('#soundBtn').classList.toggle('selected',!voiceOn);if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();toast(voiceOn?'Voice responses on':'Voice responses off')};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){recognizer=new SR();recognizer.lang=navigator.language||'en-US';recognizer.interimResults=false;recognizer.maxAlternatives=1;recognizer.onstart=()=>{listening=true;mic.classList.add('listening');orb.classList.add('listening');orbWrap.classList.add('active');status.textContent='Listening… speak naturally'};recognizer.onresult=e=>respond(e.results[0][0].transcript);recognizer.onerror=e=>{if(e.error!=='no-speech')toast(e.error==='not-allowed'?'Allow microphone access in your browser to talk to Aura.':'Voice input isn’t available right now.');status.textContent='Tap the microphone to start talking'};recognizer.onend=()=>{listening=false;mic.classList.remove('listening');orb.classList.remove('listening');orbWrap.classList.remove('active');if(status.textContent==='Listening… speak naturally')status.textContent='Tap the microphone to start talking'}};
   mic.onclick=()=>{if(!recognizer){toast('Voice input needs a browser with speech recognition. You can type below.');return}if(listening)recognizer.stop();else try{recognizer.start()}catch{toast('Voice input is already starting.')}};
+  $('#saveAI').onclick=()=>{try{KairozCore.saveSettings(localStorage,{model:$('#localModel').value.trim(),cloud:$('#cloudConsent').checked,memory:$('#memoryConsent').checked});toast('AI settings saved.')}catch(error){toast(error.message)}};
+  $('#clearMemory').onclick=()=>{KairozCore.clearMemory(localStorage);renderMemory();toast('Saved memories deleted.')};
   $('#settingsBtn').onclick=openSettingsModal;
   const installBtn=$('#installBtn');
   const isInstalled=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
@@ -207,7 +280,7 @@
   window.addEventListener('appinstalled',()=>{installPrompt=null;installBtn.textContent='App installed';toast('Aura was installed on this device.')});
   installBtn.onclick=async()=>{if(isInstalled()){toast('Aura is already installed on this device.');return}if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}if(location.protocol!=='https:'&&location.hostname!=='localhost'){toast('For installation, open Aura from its secure HTTPS link. This local file can still run in your browser.');return}if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){toast('In Safari, tap Share → Add to Home Screen. APK and hands-free wake mode require Android.');return}toast('Use your browser menu and choose Install app or Add to Home Screen.')};
   if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  $('#privacyBtn').onclick=()=>toast('General chat text goes to OVHcloud AI. Device commands, contact lookup and reminders stay on this device. Voice recognition uses your browser or Android speech service.');
+  $('#privacyBtn').onclick=()=>toast('Chat uses local Ollama first. Cloud fallback requires consent in Settings. Device commands, contact lookup and reminders stay on this device. Voice recognition uses your browser or Android speech service.');
   setInterval(()=>{for(const item of getItems()){const id='aura-fired-'+item.id;if(Date.now()>=new Date(item.time).getTime()&&Date.now()-new Date(item.time).getTime()<60000&&!sessionStorage.getItem(id)){sessionStorage.setItem(id,'1');toast('Reminder: '+item.title);if('Notification'in window&&Notification.permission==='granted')new Notification('Aura reminder',{body:item.title,tag:id});say('Here’s your reminder: '+item.title)} }},15000);
   render();
 })();
