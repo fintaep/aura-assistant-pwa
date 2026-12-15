@@ -10,6 +10,20 @@ The chat composer, chat messages, missions, documents, reminder cards and settin
 
 The existing Aura PWA and Android companion remain in place. The development branch adds a local-first chat adapter and opt-in, explicit memory.
 
+## Desktop cloud providers
+
+The loopback desktop backend supports OpenAI, Gemini, Claude, DeepSeek and Grok text chat. Local Ollama remains the first choice. To enable a provider, set both environment variables in the shell that starts `desktop/server.cjs`, then select the provider and enable cloud fallback in Settings.
+
+| Provider | Key variable | Model variable |
+| --- | --- | --- |
+| OpenAI | OPENAI_API_KEY | OPENAI_MODEL |
+| Gemini | GEMINI_API_KEY | GEMINI_MODEL |
+| Claude | ANTHROPIC_API_KEY | ANTHROPIC_MODEL |
+| DeepSeek | DEEPSEEK_API_KEY | DEEPSEEK_MODEL |
+| Grok | XAI_API_KEY | XAI_MODEL |
+
+Use a model ID available to your account. Cloud usage may incur charges. Keys stay in the backend process environment. Never commit keys or put them in browser storage. The hosted PWA cannot use these desktop credentials. Provider tests use mocked responses and require separate live verification with your own keys.
+
 ## Run locally
 
 1. Install Ollama on the computer and download a model, for example `ollama pull llama3.2`.

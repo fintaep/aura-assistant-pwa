@@ -3,17 +3,18 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KairozCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
-  const defaults = { model: 'llama3.2', cloud: false, memory: false };
+  const providerIds = ['ovh','openai','gemini','claude','deepseek','grok'];
+  const defaults = { model: 'llama3.2', cloud: false, memory: false, provider:'ovh' };
   const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1';
   function settings(storage) {
     try {
       const value = JSON.parse(storage.getItem(settingsKey) || '{}');
-      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true };
+      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true, provider:providerIds.includes(value.provider)?value.provider:'ovh' };
     } catch { return {...defaults}; }
   }
   function saveSettings(storage, value) {
     if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model)) throw Error('Enter a valid Ollama model name.');
-    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory}));
+    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, provider:providerIds.includes(value.provider)?value.provider:'ovh'}));
   }
   function memories(storage) {
     try { const list = JSON.parse(storage.getItem(memoryKey) || '[]'); return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(-50) : []; }
@@ -52,6 +53,12 @@
       return {answer, provider:'local'};
     } catch (error) {
       if (!prefs.cloud) throw Error('Local AI unavailable. Start Ollama and install the selected model, or enable cloud fallback in Settings.');
+    }
+    if (prefs.provider !== 'ovh') {
+      if (typeof location === 'undefined' || location.protocol !== 'http:' ||
+        !['127.0.0.1','localhost'].includes(location.hostname) || location.port !== '3210')
+        throw Error('This provider requires the KAIROZ desktop backend.');
+      return {answer:await request('/api/provider-chat',{provider:prefs.provider,messages},90000),provider:prefs.provider};
     }
     const answer = await request('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', {
       model:'Qwen3.5-397B-A17B', messages, temperature:0.6, max_tokens:420

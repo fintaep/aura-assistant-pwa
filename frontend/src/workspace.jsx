@@ -145,7 +145,16 @@ function SettingsModal() {
       <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" placeholder="llama3.2"/>
         <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>
-        <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to OVHcloud if local AI is unavailable.</div></div>
+        <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to the selected cloud provider if local AI is unavailable. The web default is OVHcloud.</div></div>
+      <div className="field" id="desktopProviderField" hidden>
+        <label htmlFor="cloudProvider">Desktop cloud provider</label>
+        <select id="cloudProvider" defaultValue="ovh">
+          <option value="ovh">OVHcloud</option><option value="openai">OpenAI</option>
+          <option value="gemini">Gemini</option><option value="claude">Claude</option>
+          <option value="deepseek">DeepSeek</option><option value="grok">Grok</option>
+        </select>
+        <div className="voice-note" id="providerStatus">Configure provider keys on the desktop backend.</div>
+      </div>
       <div className="field"><label><input type="checkbox" id="memoryConsent"/> Enable local memory</label>
         <div className="voice-note">Use “remember …” to save a fact. Browser storage is not encrypted.</div>
         <button type="button" className="btn" id="clearMemory">Delete saved memories</button><div id="memoryList" className="voice-note"/>

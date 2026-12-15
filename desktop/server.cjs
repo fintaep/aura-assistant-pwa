@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const providers = require('../backend/providers.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -17,7 +18,7 @@ const assets = new Map([
   ['/icon-512.svg', ['icon-512.svg', 'image/svg+xml']],
   ['/aura-orb-reference.mp4', ['aura-orb-reference.mp4', 'video/mp4']]
 ]);
-function createServer({fetcher = fetch} = {}) {
+function createServer({fetcher = fetch, env = process.env} = {}) {
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
@@ -28,7 +29,8 @@ function createServer({fetcher = fetch} = {}) {
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Invalid host'});
     if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, {error:'Invalid origin'});
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, {error:'Cross-site request denied'});
-    if (req.method === 'POST' && req.url === '/api/chat') {
+    if (req.method === 'GET' && req.url === '/api/providers') return send(200, {providers:providers.configured(env)});
+    if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
       if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
         return send(403, {error:'Same-origin JSON required'});
       try {
@@ -40,10 +42,15 @@ function createServer({fetcher = fetch} = {}) {
           chunks.push(chunk);
         }
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '') ||
-          !Array.isArray(body.messages) || body.messages.length > 12 ||
+        if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > 12 ||
           !body.messages.every(m => m && ['system','user','assistant'].includes(m.role) && typeof m.content === 'string' && m.content.length <= 32000))
           return send(400, {error:'Invalid chat request'});
+        if (req.url === '/api/provider-chat') {
+          if (!providers.configured(env).some(p=>p.id===body.provider)) return send(400, {error:'Provider not configured'});
+          const content=await providers.complete(body.provider,body.messages,{env,fetcher});
+          return send(200, {message:{content}});
+        }
+        if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '')) return send(400, {error:'Invalid model'});
         const upstream = await fetcher('http://127.0.0.1:11434/api/chat', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({model:body.model, messages:body.messages, stream:false}),
@@ -52,7 +59,7 @@ function createServer({fetcher = fetch} = {}) {
         if (!upstream.ok) return send(502, {error:'Ollama request failed'});
         const result = await upstream.json();
         return send(200, {message:{content:typeof result.message?.content === 'string' ? result.message.content : ''}});
-      } catch { return send(502, {error:'Local AI unavailable'}); }
+      } catch { return send(502, {error:'AI provider unavailable'}); }
     }
     const asset = req.method === 'GET' && assets.get(req.url);
     if (!asset) return send(404, {error:'Not found'});
