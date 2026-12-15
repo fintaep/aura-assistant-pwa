@@ -87,6 +87,7 @@
   <script src="./kairoz-core.js"></script>
   <script src="./kairoz-missions.js"></script>
   <script src="./kairoz-knowledge.js"></script>
+  <script defer src="./kairoz-workspace.js"></script>
 </head>
 <body>
 <div class="app">
@@ -107,27 +108,10 @@
         <button class="subcontrol" id="addReminder" aria-label="Add a reminder" title="Add a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
       </div>
       <div class="hint">KAIROZ uses local AI first. Cloud fallback is optional.</div>
-      <form class="chatbar" id="chatForm"><input id="chatInput" placeholder="Type a message to Aura…" aria-label="Message Aura" autocomplete="off"><button class="send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 14-7-5 14-3-6-6-1Z" stroke-linejoin="round"/><path d="m11 13 4-4" stroke-linecap="round"/></svg></button></form>
+      <div id="chatComposer" style="display:contents"></div>
     </main>
     <aside class="side" aria-label="Your day and connections">
-      <section class="card">
-        <div class="cardhead"><div class="cardtitle">Local documents</div></div>
-        <p class="voice-note">Import text files for chat context. Stored unencrypted in this browser. Cloud fallback can send matching excerpts.</p>
-        <label for="documentFile">Add text document</label>
-        <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,text/plain" style="width:100%">
-        <div id="documentList" aria-live="polite"></div>
-      </section>
-      <section class="card">
-        <div class="cardhead"><div class="cardtitle">KAIROZ missions</div></div>
-        <form id="missionForm">
-          <label for="missionTitle">Mission name</label>
-          <input id="missionTitle" maxlength="120" required placeholder="Project name" style="width:100%">
-          <label for="missionSteps">Steps, one per line</label>
-          <textarea id="missionSteps" required rows="3" placeholder="Review requirements" style="width:100%;background:#13121c;color:inherit;border:1px solid #ffffff30;border-radius:10px;padding:8px;font:inherit"></textarea>
-          <button class="btn" type="submit">Create mission</button>
-        </form>
-        <div id="missionList" aria-live="polite"></div>
-      </section>
+      <div id="kairozWorkspace" style="display:contents"></div>
       <section class="card"><div class="cardhead"><div class="cardtitle">Coming up</div><button class="small-link" id="addTop">+ Add reminder</button></div><div id="nextEvent"></div></section>
       <section class="card"><div class="cardhead"><div class="cardtitle">Today</div><div id="todayLabel" style="font-size:12px;color:var(--muted)"></div></div><div class="events" id="events"></div></section>
       <section class="card"><div class="cardhead"><div class="cardtitle">Your connections</div></div>
@@ -175,11 +159,11 @@
   function messageTarget(text){const raw=text.replace(/^(?:please\s+)?(?:send\s+)?(?:a\s+)?(?:message|text)\s+(?:to\s+)?/i,'').trim(),all=getContacts().sort((a,b)=>b.name.length-a.name.length);for(const c of all){const rest=raw.slice(c.name.length);if(raw.toLowerCase().startsWith(c.name.toLowerCase())&&/^\s+/.test(rest)){return{contact:c,body:rest.trim().replace(/^(?:saying|that says)\s+/i,'')}}}const parts=raw.split(/\s+/);if(parts.length>1)return{contact:findContact(parts.shift()),body:parts.join(' ')};return null}
   function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
-  function bubble(s,who){const el=document.createElement('div');el.className='bubble '+who;el.textContent=s;chatlog.append(el);while(chatlog.children.length>4)chatlog.firstChild.remove();setTimeout(()=>el.remove(),9000)}
+  function bubble(text,who){window.dispatchEvent(new CustomEvent('kairoz:bubble',{detail:{text,who}}))}
   function speakWithPrefs(text,prefs){if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=voices.find(v=>v.voiceURI===prefs.voiceURI)||null;u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
   async function askAuraAI(question){status.textContent='KAIROZ is thinking…';orb.classList.add('speaking');try{const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage});aiHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});aiHistory=aiHistory.slice(-10);bubble(result.answer,'assistant');say(result.answer)}catch(error){bubble(error.message || 'AI unavailable.','assistant');say('AI is unavailable. Check your AI settings.')}finally{orb.classList.remove('speaking');status.textContent='Ready'}}
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
-  function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');$('#chatInput').value='';const s=q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos|aura)[,:]?\s*/,'').trim();let answer;
+  function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');const s=q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos|aura)[,:]?\s*/,'').trim();let answer;
     if(/\b(your name|who are you|what are you called|what's your name|what is your name)\b/.test(s)) answer="I'm Aura, your personal assistant. You can call me Aura — just like you'd talk to Siri.";
     else if(/\b(what(?:'s| is)?\s+)?(?:the\s+)?(?:current\s+)?time\b/.test(s))answer='It is '+new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date())+'.';
     else if(/^remember\s+/i.test(q)){try{KairozCore.remember(localStorage,q.replace(/^remember\s+/i,''));answer='Saved to local memory.'}catch(error){answer=error.message}}
@@ -217,55 +201,7 @@
   $('#addReminder').onclick=$('#addTop').onclick=openModal;$('#cancelModal').onclick=closeModal;$('#modalBg').addEventListener('click',e=>{if(e.target===$('#modalBg'))closeModal()});
   $('#reminderForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('#reminderTitle').value.trim(),time=new Date($('#reminderTime').value);if(!title||isNaN(time)||time<=new Date()){toast('Choose a future time for your reminder.');return}if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch{}}const a=getItems();a.push({id:crypto.randomUUID?.()||String(Date.now()),title,time:time.toISOString()});setItems(a);closeModal();$('#reminderTitle').value='';toast('Reminder saved on this device.');say('Got it. I’ll remind you about '+title+' at '+timeText(time))});
   $('#events').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){setItems(getItems().filter(x=>x.id!==b.dataset.del));toast('Reminder removed.')}});
-  function renderDocuments(){
-    const root=$('#documentList');root.replaceChildren();
-    for(const doc of KairozKnowledge.load(localStorage)){
-      const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');
-      label.textContent=doc.name+' ';remove.type='button';remove.className='small-link';remove.textContent='Remove';
-      remove.onclick=()=>{KairozKnowledge.remove(localStorage,doc.name);renderDocuments()};
-      row.append(label,remove);root.append(row);
-    }
-  }
-  $('#documentFile').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;
-    try{
-      if(!/\.(txt|md|csv|json)$/i.test(file.name)||file.size>200000)throw Error('Choose a text, Markdown, CSV or JSON file under 200 KB.');
-      KairozKnowledge.add(localStorage,file.name,await file.text());renderDocuments();toast('Document saved locally.');
-    }catch(error){toast(error.message)}
-    finally{e.target.value=''}
-  };
-  renderDocuments();
-  function renderMissions(){
-    const root=$('#missionList');
-    root.replaceChildren();
-    for(const mission of KairozMissions.load(localStorage)){
-      const section=document.createElement('section');
-      section.style.cssText='margin-top:14px;border-top:1px solid #ffffff20;padding-top:10px';
-      const heading=document.createElement('strong');
-      heading.textContent=mission.title+' · '+KairozMissions.progress(mission)+'/'+mission.steps.length;
-      section.append(heading);
-      mission.steps.forEach((step,index)=>{
-        const label=document.createElement('label'),box=document.createElement('input');
-        label.style.cssText='display:flex;gap:8px;align-items:baseline;margin:6px 0';
-        box.type='checkbox';box.checked=step.done;
-        box.onchange=()=>{KairozMissions.toggle(localStorage,mission.id,index);renderMissions()};
-        label.append(box,document.createTextNode(step.text));section.append(label);
-      });
-      const remove=document.createElement('button');
-      remove.type='button';remove.className='small-link';remove.textContent='Delete mission';
-      remove.onclick=()=>{if(confirm('Delete this mission?')){KairozMissions.remove(localStorage,mission.id);renderMissions()}};
-      section.append(remove);root.append(section);
-    }
-  }
-  $('#missionForm').addEventListener('submit',e=>{
-    e.preventDefault();
-    try{
-      KairozMissions.create(localStorage,$('#missionTitle').value,$('#missionSteps').value.split('\n'));
-      e.target.reset();renderMissions();
-    }catch(error){toast(error.message)}
-  });
-  renderMissions();
-  $('#chatForm').addEventListener('submit',e=>{e.preventDefault();respond($('#chatInput').value)});
+  window.addEventListener('kairoz:submit',e=>respond(e.detail));
   $('#soundBtn').onclick=()=>{voiceOn=!voiceOn;$('#soundBtn').classList.toggle('selected',!voiceOn);if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();toast(voiceOn?'Voice responses on':'Voice responses off')};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){recognizer=new SR();recognizer.lang=navigator.language||'en-US';recognizer.interimResults=false;recognizer.maxAlternatives=1;recognizer.onstart=()=>{listening=true;mic.classList.add('listening');orb.classList.add('listening');orbWrap.classList.add('active');status.textContent='Listening… speak naturally'};recognizer.onresult=e=>respond(e.results[0][0].transcript);recognizer.onerror=e=>{if(e.error!=='no-speech')toast(e.error==='not-allowed'?'Allow microphone access in your browser to talk to Aura.':'Voice input isn’t available right now.');status.textContent='Tap the microphone to start talking'};recognizer.onend=()=>{listening=false;mic.classList.remove('listening');orb.classList.remove('listening');orbWrap.classList.remove('active');if(status.textContent==='Listening… speak naturally')status.textContent='Tap the microphone to start talking'}};

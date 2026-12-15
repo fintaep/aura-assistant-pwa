@@ -18,6 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Build React workspace
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend
+          git diff --exit-code -- site/kairoz-workspace.js
       - name: Test core and desktop
         run: node --test tests/*.test.*
       - name: Check JavaScript syntax
@@ -26,6 +31,11 @@ jobs:
           node --check site/kairoz-missions.js
           node --check site/kairoz-knowledge.js
           node --check desktop/server.cjs
+      - name: Browser smoke tests
+        run: |
+          cd frontend
+          npx playwright install --with-deps chromium
+          node smoke.mjs
   android:
     runs-on: ubuntu-latest
     steps:

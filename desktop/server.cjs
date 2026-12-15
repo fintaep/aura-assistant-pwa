@@ -8,6 +8,7 @@ const assets = new Map([
   ['/kairoz-core.js', ['kairoz-core.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-missions.js', ['kairoz-missions.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-knowledge.js', ['kairoz-knowledge.js', 'text/javascript; charset=utf-8']],
+  ['/kairoz-workspace.js', ['kairoz-workspace.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
   ['/icon-192.svg', ['icon-192.svg', 'image/svg+xml']],

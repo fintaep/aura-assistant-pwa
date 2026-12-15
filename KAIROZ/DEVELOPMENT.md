@@ -1,5 +1,13 @@
 # KAIROZ development
 
+## Frontend development
+
+React components live in `frontend/src/`. Vite builds the workspace bundle into `site/kairoz-workspace.js` for the PWA and desktop launcher.
+
+Run `npm ci --prefix frontend` and `npm run build --prefix frontend` after editing components. Commit the generated bundle with the source. Run `npx playwright install chromium` from `frontend/`, then `node smoke.mjs` for browser checks.
+
+The chat composer, chat messages, missions and document panels use React. The original orb, voice, reminders and settings still use the existing JavaScript. Android remains native Kotlin. Migration is ongoing.
+
 The existing Aura PWA and Android companion remain in place. The development branch adds a local-first chat adapter and opt-in, explicit memory.
 
 ## Run locally
