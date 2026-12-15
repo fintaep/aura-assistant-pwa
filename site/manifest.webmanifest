@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Aura — Personal Assistant",
-  "short_name": "Aura",
+  "name": "KAIROZ — Personal AI Assistant",
+  "short_name": "KAIROZ",
   "description": "A voice-first personal assistant with a liquid-glass interface.",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,8 +10,17 @@
   "background_color": "#08080d",
   "theme_color": "#08080d",
   "icons": [
-    { "src": "./icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable" },
-    { "src": "./icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
-
