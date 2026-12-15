@@ -31,6 +31,16 @@ try {
     await page.getByLabel('Message KAIROZ').fill('What time is it?');
     await page.getByRole('button',{name:'Send message'}).click();
     await page.locator('.bubble.assistant').waitFor();
+    await page.locator('#settingsBtn').click();
+    await page.locator('#localModel').fill('llama3.2');
+    await page.locator('#memoryConsent').check();
+    await page.locator('#saveAI').click();
+    await page.locator('#saveVoice').click();
+    await page.locator('#addTop').click();
+    await page.locator('#reminderTitle').fill('Review release');
+    await page.locator('#reminderTime').fill('2099-01-01T12:00');
+    await page.locator('#reminderForm button.primary').click();
+    await page.getByText('Review release').first().waitFor();
     await page.reload();
     await page.getByText('Release · 1/2').waitFor();
     assert.deepEqual(errors,[]);

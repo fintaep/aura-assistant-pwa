@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 
@@ -86,11 +86,92 @@ function DocumentsPanel() {
   </section>;
 }
 
-const root = document.getElementById('kairozWorkspace');
-if (root) createRoot(root).render(<div style={{display:'contents'}}><DocumentsPanel/><MissionPanel/></div>);
+function ReminderModal() {
+  return <div className="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form className="modal" id="reminderForm">
+      <h2 id="modalTitle">Add a reminder</h2><p>It will be saved in this browser on this device.</p>
+      <div className="field"><label htmlFor="reminderTitle">What should I remind you about?</label><input id="reminderTitle" required maxLength={90} placeholder="e.g. Call the dentist"/></div>
+      <div className="field"><label htmlFor="reminderTime">When?</label><input id="reminderTime" type="datetime-local" required/></div>
+      <div className="modal-actions"><button type="button" className="btn" id="cancelModal">Cancel</button><button className="btn primary">Save reminder</button></div>
+    </form>
+  </div>;
+}
+
+function ReminderCards() {
+  function read() {
+    try {
+      return JSON.parse(localStorage.getItem('aura-reminders-v1') || '[]')
+        .filter(x=>new Date(x.time)>new Date(Date.now()-86400000))
+        .sort((a,b)=>new Date(a.time)-new Date(b.time));
+    } catch { return []; }
+  }
+  const [items,setItems] = useState(read);
+  useLayoutEffect(()=>{
+    const refresh=()=>setItems(read());
+    window.addEventListener('kairoz:reminders',refresh);
+    return ()=>window.removeEventListener('kairoz:reminders',refresh);
+  },[]);
+  const time=v=>new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(v));
+  const date=v=>new Date(v).toDateString()===new Date().toDateString()?'Today':
+    new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date(v));
+  const next=items[0];
+  return <>
+    <section className="card">
+      <div className="cardhead"><div className="cardtitle">Coming up</div><button className="small-link" id="addTop">+ Add reminder</button></div>
+      {next?<div className="next"><div className="timebox">{time(next.time)}</div><div><div className="event-name">{next.title}</div><div className="event-meta">{date(next.time)}</div></div></div>:
+        <div className="empty">Nothing scheduled yet. Add a reminder to get started.</div>}
+    </section>
+    <section className="card">
+      <div className="cardhead"><div className="cardtitle">Today</div><div id="todayLabel" style={{fontSize:12,color:'var(--muted)'}}/></div>
+      <div className="events" id="events">{items.length?items.slice(0,4).map(item=><div className="event" key={item.id}>
+        <div className="event-time">{time(item.time)}</div><div><div className="event-name">{item.title}
+          <button className="delete" aria-label={'Delete '+item.title} onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:delete-reminder',{detail:item.id}))}>×</button>
+        </div><div className="event-meta">{date(item.time)}</div></div>
+      </div>):<div className="empty">Your day is clear. Add reminders whenever you like.</div>}</div>
+    </section>
+  </>;
+}
+
+function SettingsModal() {
+  return <div className="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section className="modal settings-modal">
+      <h2 id="settingsTitle">KAIROZ settings</h2>
+      <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" placeholder="llama3.2"/>
+        <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
+      <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>
+        <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to OVHcloud if local AI is unavailable.</div></div>
+      <div className="field"><label><input type="checkbox" id="memoryConsent"/> Enable local memory</label>
+        <div className="voice-note">Use “remember …” to save a fact. Browser storage is not encrypted.</div>
+        <button type="button" className="btn" id="clearMemory">Delete saved memories</button><div id="memoryList" className="voice-note"/>
+        <button type="button" className="btn" id="saveAI">Save AI settings</button></div>
+      <p>Choose your voice and save people you want to call or message by name.</p>
+      <div className="field"><label htmlFor="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp" defaultValue=""><option value="">System default</option></select>
+        <div className="voice-note" id="voiceHelp">Voice choices depend on your browser and device.</div></div>
+      <div className="field"><label className="range-label" htmlFor="voiceRate"><span>Speaking rate</span><output id="rateValue" className="range-value">1.00×</output></label>
+        <input id="voiceRate" type="range" min=".75" max="1.25" step=".05" defaultValue="1"/></div>
+      <div className="field"><label className="range-label" htmlFor="voicePitch"><span>Pitch</span><output id="pitchValue" className="range-value">1.06</output></label>
+        <input id="voicePitch" type="range" min=".75" max="1.25" step=".05" defaultValue="1.05"/></div>
+      <div className="field"><label>Contact shortcuts</label><div className="contact-grid">
+        <input id="contactName" autoComplete="name" placeholder="Contact name"/><input id="contactPhone" autoComplete="tel" inputMode="tel" placeholder="Phone number"/>
+        <button type="button" className="btn primary" id="saveContact">Save contact</button>
+        <button type="button" className="btn" id="deviceContactsBtn">Use phone contacts</button></div><div className="contact-list" id="contactList"/></div>
+      <div className="field"><label>Hands-free mode</label><div className="voice-note">Always-on “Hey Kairoz” needs the Android companion and visible microphone notification. This browser version listens only while open.</div>
+        <button type="button" className="btn" id="nativeListenBtn">Start hands-free listening</button></div>
+      <div className="settings-actions"><button type="button" className="btn" id="voiceDefaults">Reset voice</button>
+        <button type="button" className="btn" id="previewVoice">Preview</button><button type="button" className="btn primary" id="saveVoice">Save voice</button></div>
+    </section>
+  </div>;
+}
+
 flushSync(()=>{
+  const root = document.getElementById('kairozWorkspace');
+  if (root) createRoot(root).render(<div style={{display:'contents'}}><DocumentsPanel/><MissionPanel/></div>);
   const composer = document.getElementById('chatComposer');
   const log = document.getElementById('chatlog');
+  const modals = document.getElementById('kairozModals');
+  const reminders = document.getElementById('kairozReminders');
+  if (reminders) createRoot(reminders).render(<div style={{display:'contents'}}><ReminderCards/></div>);
+  if (modals) createRoot(modals).render(<><ReminderModal/><SettingsModal/></>);
   if (composer) createRoot(composer).render(<ChatComposer/>);
   if (log) createRoot(log).render(<ChatBubbles/>);
 });

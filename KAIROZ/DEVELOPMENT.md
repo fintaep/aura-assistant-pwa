@@ -6,7 +6,7 @@ React components live in `frontend/src/`. Vite builds the workspace bundle into 
 
 Run `npm ci --prefix frontend` and `npm run build --prefix frontend` after editing components. Commit the generated bundle with the source. Run `npx playwright install chromium` from `frontend/`, then `node smoke.mjs` for browser checks.
 
-The chat composer, chat messages, missions and document panels use React. The original orb, voice, reminders and settings still use the existing JavaScript. Android remains native Kotlin. Migration is ongoing.
+The chat composer, chat messages, missions, documents, reminder cards and settings dialogs use React. The original orb, voice handling and device command logic still use JavaScript. Android remains native Kotlin. Migration is ongoing.
 
 The existing Aura PWA and Android companion remain in place. The development branch adds a local-first chat adapter and opt-in, explicit memory.
 
