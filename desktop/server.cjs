@@ -192,7 +192,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
           return send(400,{error:'Use a PNG or JPEG image'});
         const response=await fetcher('http://127.0.0.1:11434/api/chat',{
           method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
-          body:JSON.stringify({model:body.model,stream:false,messages:[{role:'user',content:body.prompt,images:[body.image]}]}),
+          body:JSON.stringify({model:body.model,stream:false,messages:[{role:'user',content:'Reply in natural Tanglish using Latin letters. Keep extracted text exact.\n'+body.prompt,images:[body.image]}]}),
           signal:AbortSignal.timeout(120000)
         });
         if(!response.ok) return send(502,{error:'Local vision model unavailable'});

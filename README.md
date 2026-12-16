@@ -11,6 +11,12 @@ KAIROZ is a local first AI assistant with a mobile friendly web app and an optio
 
 The starter uses the repository folder as its workspace when `KAIROZ_WORKSPACE` is not set. To use another folder, set `$env:KAIROZ_WORKSPACE` in PowerShell before starting KAIROZ. Local chat requires Ollama listening at `127.0.0.1:11434`.
 
+## Android development build
+
+The Android app loads the interface packaged in the APK. Build the React bundle before assembling the APK when changing frontend code. Local reminders, saved entries and the interface can run without the public website. Cloud replies still require a connection and consent. The app prefers an installed Tamil voice when available. The voice engine determines pronunciation and available voices.
+
+The packaged interface uses a separate storage origin. Previous website data stays in its original browser or WebView storage. Use encrypted backup and restore for supported entries when moving between them.
+
 ## Optional desktop tools
 
 Install FFmpeg and make both `ffmpeg` and `ffprobe` available on `PATH` for video analysis, contact sheets and quality reports. Set `KAIROZ_FFMPEG` or `KAIROZ_FFPROBE` to a full executable path when they are elsewhere.

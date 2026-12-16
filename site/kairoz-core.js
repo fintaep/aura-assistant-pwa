@@ -54,6 +54,12 @@
     if(typeof text!=='string'||!text.trim()||text.trim().length>470)throw Error('Enter a correction under 471 characters.');
     remember(storage,'User correction: '+text.trim());
   }
+  function silentCommand(text) {
+    const cmd=text.trim().toLowerCase().replace(/[.!?]+$/, '');
+    if(/^(turn off silent( mode)?|disable silent( mode)?|unmute( my phone)?|silent mode off( pannu)?)$/.test(cmd))return false;
+    if(/^(put (it )?on silent|silent( mode)?|turn on silent( mode)?|mute( my phone)?|silent mode on( pannu)?)$/.test(cmd))return true;
+    return null;
+  }
   function chooseVoice(voices,preferred='') {
     const selected=voices.find(v=>v.voiceURI===preferred&&preferred);
     if(selected)return selected;
@@ -135,5 +141,5 @@
     }, 90000);
     return {answer, provider:'cloud'};
   }
-  return {settings, saveSettings, memories, remember, saveCorrection, chooseVoice, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
+  return {settings, saveSettings, memories, remember, saveCorrection, chooseVoice, silentCommand, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
 });

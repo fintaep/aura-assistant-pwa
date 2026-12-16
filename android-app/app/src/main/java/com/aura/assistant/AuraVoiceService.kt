@@ -89,7 +89,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         else startForeground(NOTIFICATION_ID, notification())
-        if (recognizer == null) { speak("Speech recognition is unavailable on this phone."); stopSelf(); return START_NOT_STICKY }
+        if (recognizer == null) { speak("Indha phone-la speech recognition kidaikkala."); stopSelf(); return START_NOT_STICKY }
         startListening()
         return START_STICKY
     }
@@ -109,15 +109,8 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         speechReady = status == TextToSpeech.SUCCESS
         if (speechReady) {
-            val tamil = Locale.forLanguageTag("ta-IN")
-            val engine = tts
-            if (engine != null && engine.isLanguageAvailable(tamil) >= TextToSpeech.LANG_AVAILABLE) {
-                engine.language = tamil
-                val female = Regex("female|woman|pallavi|heera|swara|aditi|veena", RegexOption.IGNORE_CASE)
-                engine.voices?.firstOrNull { it.locale.language == "ta" && female.containsMatchIn(it.name) }
-                    ?.let { engine.voice = it }
-            }
-            engine?.setPitch(1.1f)
+            tts?.preferTamilVoice()
+            tts?.setPitch(1.1f)
             tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) { }
                 override fun onDone(utteranceId: String?) { handler.post { if (!busy) startListening() } }
@@ -187,7 +180,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         val trigger = wake?.first?.length ?: 0
         val command = phrase.substring((wakeIndex + trigger).coerceAtMost(phrase.length)).trim().trimStart(',', ':', '.', ' ')
         showOrb(if (command.isBlank()) "Listening…" else command)
-        if (command.isBlank()) { awaitingCommand = true; speak("Yes?") } else runCommand(command)
+        if (command.isBlank()) { awaitingCommand = true; speak("Sollunga, enna help venum?") } else runCommand(command)
     }
 
     private fun runCommand(command: String) {
@@ -211,19 +204,17 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
             scheduleReminder(title, System.currentTimeMillis() + minutes * 60_000L)
             return "Sari, $minutes minutes la $title pathi remind panren."
         }
-        if (s.contains("silent") || s.contains("mute my phone") || s.contains("put it on silent")) {
+        val disableSilent = s in setOf("turn off silent", "turn off silent mode", "disable silent", "disable silent mode", "unmute", "unmute my phone", "silent mode off", "silent mode off pannu")
+        if (disableSilent || s in setOf("silent", "silent mode", "turn on silent", "turn on silent mode", "mute my phone", "put it on silent", "silent mode on", "silent mode on pannu")) {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= 23 && !manager.isNotificationPolicyAccessGranted) {
                 postSettingsNotification("Allow Do Not Disturb access", Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                return "Tap the KAIROZ notification to allow silent mode access, then say it again."
+                return "KAIROZ notification-a tap panni silent mode permission kudunga."
             }
-            if (Build.VERSION.SDK_INT >= 23) manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
-            return "Silent mode is on."
-        }
-        if (s.contains("turn off silent") || s.contains("unmute")) {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= 23 && manager.isNotificationPolicyAccessGranted) manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-            return "Silent mode is off."
+            return try {
+                manager.setInterruptionFilter(if (disableSilent) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_NONE)
+                if (disableSilent) "Silent mode off panniten." else "Silent mode on panniten."
+            } catch (_: SecurityException) { "Silent mode maatha permission kidaikkala." }
         }
         val call = Regex("^call\\s+(.+)$").find(s)
         if (call != null) return callPerson(call.groupValues[1])
@@ -234,7 +225,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun askAuraAI(question: String) {
         if (!getSharedPreferences("kairoz_privacy", MODE_PRIVATE).getBoolean("background_cloud", false)) {
-            val message = "Local voice AI is unavailable on this device. Open hands-free settings to allow cloud answers."
+            val message = "Indha phone-la local voice AI kidaikkala. Cloud replies venumna hands-free settings-la enable pannunga."
             showOrb(message)
             MainActivity.deliverVoiceResult(question, message)
             speak(message)
@@ -242,7 +233,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
         }
         showOrb("KAIROZ is thinking…")
         Thread {
-            var responseText = "I couldn’t reach KAIROZ AI right now. Please try again in a moment."
+            var responseText = "Ippo AI connect aagala. Konjam neram kazhichu try pannunga."
             try {
                 val connection = (URL("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
@@ -295,22 +286,22 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun callPerson(name: String): String {
-        val target = findNumber(name) ?: return "I couldn’t find $name. Open KAIROZ and allow Contacts access, then try again."
+        val target = findNumber(name) ?: return "$name contact kidaikkala. Contacts permission irukka-nu check pannunga."
         val action = if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) Intent.ACTION_CALL else Intent.ACTION_DIAL
         val callIntent = Intent(action, Uri.fromParts("tel", target.second.filter { it.isDigit() || it in "+*#,;" }, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try { startActivity(callIntent); "Calling ${target.first}." } catch (_: Exception) {
+        return try { startActivity(callIntent); "${target.first} ku call open panren." } catch (_: Exception) {
             postSettingsNotification("Tap to call ${target.first}", Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", target.second, null)))
-            "I’ve prepared a call to ${target.first}. Tap the KAIROZ notification to continue."
+            "${target.first} ku call panna KAIROZ notification-a tap pannunga."
         }
     }
 
     private fun messagePerson(name: String, body: String): String {
-        val target = findNumber(name) ?: return "I couldn’t find $name. Open KAIROZ and allow Contacts access, then try again."
+        val target = findNumber(name) ?: return "$name contact kidaikkala. Contacts permission irukka-nu check pannunga."
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             return try {
                 @Suppress("DEPRECATION")
                 SmsManager.getDefault().sendTextMessage(target.second, null, body, null, null)
-                "Message sent to ${target.first}."
+                "${target.first} ku message anuppa request kuduthuten."
             } catch (_: Exception) { openMessage(target.first, target.second, body) }
         }
         return openMessage(target.first, target.second, body)
@@ -318,9 +309,9 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun openMessage(name: String, number: String, body: String): String {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", body).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try { startActivity(intent); "I’ve opened a message to $name. Review it and press send." } catch (_: Exception) {
+        return try { startActivity(intent); "$name ku message ready. Check pannitu send pannunga." } catch (_: Exception) {
             postSettingsNotification("Tap to message $name", intent)
-            "I’ve prepared a message to $name. Tap the KAIROZ notification to continue."
+            "$name ku message ready. KAIROZ notification-a tap pannunga."
         }
     }
 

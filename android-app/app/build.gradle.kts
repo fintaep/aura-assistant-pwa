@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    sourceSets.getByName("main").assets.srcDir("../../site")
     namespace = "com.aura.assistant"
     compileSdk = 35
     compileOptions {

@@ -39,10 +39,10 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Always-listening mode with user permission — Partial (android-app; build tested, device unverified)
 - [ ] Natural real-time voice conversation — Pending
 - [ ] Offline speech recognition — Pending
-- [ ] Offline text-to-speech — Pending
+- [ ] Offline text-to-speech — Partial (Android chat and hands-free replies prefer installed Tamil voices. Device playback and offline voice packs need verification)
 - [ ] Custom AI voice — Pending
 - [ ] Speaker recognition — Pending
-- [ ] Conversation interruption support — Pending
+- [ ] Conversation interruption support — Partial (the microphone button stops current browser and native chat speech. Continuous hands-free interruption remains pending)
 - [ ] Voice-controlled applications — Pending
 - [ ] Phone calls and messaging — Partial (android-app; OS permission dependent)
 - [ ] Alarms, timers and reminders — Partial (android-app and site; reminder support)
@@ -377,7 +377,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Single integrated final release — Pending
 ## 20. Final Deliverables
 
-- [ ] KAIROZ Android APK — Partial (.github/workflows/kairoz-development.yml; debug build)
+- [ ] KAIROZ Android APK — Partial (debug APK includes the local React interface and native speech bridge. Physical device checks and release signing remain open)
 - [ ] KAIROZ Windows EXE installer — Pending
 - [ ] KAIROZ iOS companion application — Pending
 - [ ] KAIROZ Web application — Partial (site/; development build)

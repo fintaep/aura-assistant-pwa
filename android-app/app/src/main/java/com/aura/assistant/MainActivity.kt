@@ -19,6 +19,9 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.speech.tts.TextToSpeech
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import java.lang.ref.WeakReference
@@ -30,7 +33,7 @@ class MainActivity : Activity() {
     private var pendingSms: Pair<String, String>? = null
 
     companion object {
-        private const val PAGE_URL = "https://fintaep.github.io/aura-assistant-pwa/"
+        private const val PAGE_URL = "https://appassets.androidplatform.net/index.html"
         private const val REQUEST_LISTEN = 401
         private const val REQUEST_CONTACTS = 402
         private const val REQUEST_OVERLAY = 403
@@ -57,20 +60,52 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
-            webViewClient = WebViewClient()
+            settings.allowContentAccess = false
+            webViewClient = object : WebViewClient() {
+                @Suppress("OVERRIDE_DEPRECATION")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                    if (url.substringBefore('#') == PAGE_URL) return false
+                    val uri = Uri.parse(url)
+                    if (uri.scheme == "https" && uri.host == "github.com") {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    }
+                    return true
+                }
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    val uri = request.url
+                    if (uri.scheme != "https" || uri.authority != "appassets.androidplatform.net") {
+                        return if (!request.isForMainFrame && uri.host == "oai.endpoints.kepler.ai.cloud.ovh.net" &&
+                            uri.scheme == "https") null else missing()
+                    }
+                    val name = uri.lastPathSegment ?: return missing()
+                    if (uri.path != "/$name" || !name.matches(Regex("[a-z0-9-]+[.][a-z]+"))) return missing()
+                    val type = when (name.substringAfterLast('.')) {
+                        "html" -> if (name == "index.html") "text/html" else return missing()
+                        "js" -> "text/javascript"
+                        "css" -> "text/css"
+                        "svg" -> "image/svg+xml"
+                        "webmanifest" -> "application/manifest+json"
+                        else -> return missing()
+                    }
+                    return try {
+                        WebResourceResponse(type, "UTF-8", assets.open(name)).apply {
+                            responseHeaders = mapOf("Cache-Control" to "no-store",
+                                "Content-Security-Policy" to "frame-src 'none'; object-src 'none'; base-uri 'none'; script-src 'self' 'unsafe-inline'")
+                        }
+                    } catch (_: java.io.IOException) { missing() }
+                }
+                private fun missing() = WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", emptyMap(), null)
+            }
             webChromeClient = WebChromeClient()
             addJavascriptInterface(bridge, "AuraNative")
         }
         setContentView(web)
-        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(PAGE_URL)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        web.saveState(outState)
-        super.onSaveInstanceState(outState)
+        web.loadUrl(PAGE_URL)
     }
 
     override fun onDestroy() {
+        voice?.shutdown()
+        voice = null
         if (current?.get() === this) current = null
         web.removeJavascriptInterface("AuraNative")
         web.destroy()
@@ -133,7 +168,44 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_OVERLAY && Settings.canDrawOverlays(this)) beginListeningSetup()
     }
 
+    private var voice: TextToSpeech? = null
+    private var pendingSpeech: (() -> Unit)? = null
+    private var voiceReady = false
+
     inner class AuraBridge(private val activity: MainActivity) {
+        @JavascriptInterface fun stopSpeech() = activity.runOnUiThread {
+            pendingSpeech = null
+            voice?.stop()
+        }
+        @JavascriptInterface fun speakReply(text: String, pitch: Float, rate: Float) = activity.runOnUiThread {
+            val play: () -> Unit = {
+                voice?.let { engine ->
+                    engine.setPitch(pitch.coerceIn(.75f, 1.25f))
+                    engine.setSpeechRate(rate.coerceIn(.75f, 1.25f))
+                    engine.stop()
+                    text.chunked(TextToSpeech.getMaxSpeechInputLength()).forEachIndexed { i, part ->
+                        engine.speak(part, TextToSpeech.QUEUE_ADD, null, "reply-$i")
+                    }
+                }
+            }
+            if (voiceReady) play() else {
+                pendingSpeech = play
+                if (voice == null) voice = TextToSpeech(activity) { status ->
+                    web.post {
+                        if (status == TextToSpeech.SUCCESS) {
+                            voice?.preferTamilVoice()
+                            voiceReady = true
+                            pendingSpeech?.invoke()
+                        } else {
+                            voice?.shutdown()
+                            voice = null
+                            android.widget.Toast.makeText(activity, "Phone voice engine start aagala.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        pendingSpeech = null
+                    }
+                }
+            }
+        }
         @JavascriptInterface fun startBackgroundAssistant() = activity.runOnUiThread {
             android.app.AlertDialog.Builder(activity)
                 .setTitle("Hands-free listening")
