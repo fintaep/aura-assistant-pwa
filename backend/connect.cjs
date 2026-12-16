@@ -1,8 +1,15 @@
 const https=require('node:https');
 const fs=require('node:fs/promises');
 const path=require('node:path');
+const {gunzipSync}=require('node:zlib');
 const {randomInt,randomBytes,randomUUID,timingSafeEqual}=require('node:crypto');
 const {workspace}=require('./missions.cjs');
+function decodeBody(buffer,encoding) {
+  if(encoding && encoding!=='identity' && encoding!=='gzip')throw Error('Unsupported encoding.');
+  const data=encoding==='gzip'?gunzipSync(buffer,{maxOutputLength:7000000}):buffer;
+  if(data.length>7000000)throw Error('Request too large.');
+  return JSON.parse(data.toString('utf8'));
+}
 function equal(a,b) {
   const x=Buffer.from(String(a)),y=Buffer.from(String(b));
   return x.length===y.length && timingSafeEqual(x,y);
@@ -87,7 +94,7 @@ async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
         return send(401,{error:'Pair this device first'});
       let size=0;const chunks=[];
       for await(const chunk of req){size+=chunk.length;if(size>7000000)return send(413,{error:'File too large'});chunks.push(chunk);}
-      const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const body=decodeBody(Buffer.concat(chunks),req.headers['content-encoding']);
       if(req.url==='/api/pair') {
         const token=pairing.pair(body.code);
         return token?send(200,{token}):send(403,{error:'Invalid or expired code'});
@@ -115,4 +122,4 @@ async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
   listenPort=server.address().port;origin='https://'+host+':'+listenPort;
   return {server,pairing,origin};
 }
-module.exports={createPairing,startConnect,listInbox,readFile};
+module.exports={createPairing,startConnect,listInbox,readFile,decodeBody};

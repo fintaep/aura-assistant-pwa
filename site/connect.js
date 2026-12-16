@@ -2,8 +2,15 @@ const $=id=>document.getElementById(id);
 let token=sessionStorage.getItem('kairoz-connect-token')||'';
 function render(){$('pairPanel').hidden=!!token;$('handoffPanel').hidden=!token;}
 async function post(url,body) {
+  let payload=JSON.stringify(body),encoding;
+  // Compress larger handoffs when the browser supports it and it saves bytes.
+  if(url!=='/api/pair' && payload.length>2048 && typeof CompressionStream!=='undefined') {
+    const plain=new Blob([payload]);
+    const compressed=await new Response(plain.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    if(compressed.size<plain.size){payload=compressed;encoding='gzip';}
+  }
   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',
-    ...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+    ...(encoding?{'Content-Encoding':encoding}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:payload});
   const data=await response.json();
   if(!response.ok) {
     if(response.status===401){token='';sessionStorage.removeItem('kairoz-connect-token');render();}

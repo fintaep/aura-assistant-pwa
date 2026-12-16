@@ -2,6 +2,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const extensions=new Set(['.txt','.md','.js','.jsx','.ts','.tsx','.json','.css','.html','.kt','.py','.cjs','.mjs','.yml','.yaml']);
+const activeRuns=new Set();
 async function workspace(env) {
   if(!env.KAIROZ_WORKSPACE) throw Error('Set KAIROZ_WORKSPACE to an approved project folder.');
   const root=await fs.realpath(env.KAIROZ_WORKSPACE);
@@ -52,7 +53,15 @@ async function list(env=process.env) {
   }
   return runs.sort((a,b)=>String(b.created).localeCompare(String(a.created))).slice(0,10);
 }
-async function execute({query,id},env=process.env) {
+async function execute(input,env=process.env) {
+  const id=input?.id;
+  if(id && (typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id)))throw Error('Invalid mission ID.');
+  const key=id?path.resolve(env.KAIROZ_WORKSPACE||'.')+'|'+id:null;
+  if(key&&activeRuns.has(key))throw Error('Mission is already running.');
+  if(key)activeRuns.add(key);
+  try{return await executeRun(input,env);}finally{if(key)activeRuns.delete(key);}
+}
+async function executeRun({query,id},env) {
   const {root,state}=await workspace(env);
   let run;
   if(id) {
@@ -60,7 +69,9 @@ async function execute({query,id},env=process.env) {
     const file=path.join(state,id+'.json'), info=await fs.lstat(file);
     if(!info.isFile() || info.isSymbolicLink()) throw Error('Unsafe mission state.');
     run=JSON.parse(await fs.readFile(file,'utf8'));
-    if(run.id!==id || !Array.isArray(run.completed)) throw Error('Invalid mission state.');
+    if(run.id!==id || typeof run.query!=='string' || run.query.length>200 || !Array.isArray(run.completed) ||
+      (run.completed.includes('scan')&&(!Array.isArray(run.files)||run.files.length>500||run.files.some(f=>typeof f!=='string'))))
+      throw Error('Invalid mission state.');
   } else {
     if(typeof query!=='string' || !query.trim() || query.length>200) throw Error('Enter a search phrase under 200 characters.');
     run={id:randomUUID(),query:query.trim(),created:new Date().toISOString(),completed:[],status:'running'};
@@ -72,18 +83,23 @@ async function execute({query,id},env=process.env) {
       run.files=await scan(root);run.completed.push('scan');await checkpoint();
     }
     if(!run.completed.includes('search')) {
-      run.matches=[];
-      for(const relative of run.files) {
+      const cursor=Number.isInteger(run.searchCursor)&&run.searchCursor>=0&&run.searchCursor<=run.files.length?run.searchCursor:0;
+      if(!cursor || !Array.isArray(run.matches)) {run.matches=[];run.searchCursor=0;}
+      for(let i=run.searchCursor;i<run.files.length;i++) {
+        const relative=run.files[i];
+        // Advance only after this file has been processed, so an interrupted read is retried.
+        async function advance(){run.searchCursor=i+1;if(run.searchCursor%10===0)await checkpoint();}
         const full=path.resolve(root,relative);
         const rel=path.relative(root,full);
-        if(rel.startsWith('..') || path.isAbsolute(rel)) continue;
+        if(rel.startsWith('..') || path.isAbsolute(rel)) {await advance();continue;}
         const actual=await fs.realpath(full).catch(()=>null);
-        if(!actual || actual!==full) continue;
+        if(!actual || actual!==full) {await advance();continue;}
         const info=await fs.stat(full);
-        if(!info.isFile() || info.size>262144) continue;
+        if(!info.isFile() || info.size>262144) {await advance();continue;}
         const lines=(await fs.readFile(full,'utf8')).split(/\r?\n/);
         const line=lines.findIndex(s=>s.toLowerCase().includes(run.query.toLowerCase()));
         if(line>=0) run.matches.push({file:relative,line:line+1});
+        await advance();
       }
       run.completed.push('search');await checkpoint();
     }

@@ -26,11 +26,11 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] LoRA and QLoRA fine-tuning — Pending
 - [ ] Automatic hardware detection — Partial (backend/system-status.cjs reports CPU, RAM and GPU details using NVIDIA tools or Windows display information. Other GPU platforms remain limited)
 - [ ] GPU-accelerated processing — Partial (Ollama can use supported GPU hardware automatically. System monitor reads loaded model VRAM from Ollama; KAIROZ does not configure GPU backends)
-- [ ] Low-bandwidth optimization — Pending
+- [ ] Low-bandwidth optimization — Partial (paired Connect compresses larger handoffs when gzip saves bytes. Other network paths remain pending)
 - [ ] Automatic online/offline switching — Partial (site/kairoz-core.js; local-first and consented fallback)
 - [ ] Response caching — Partial (site/kairoz-core.js can reuse identical local responses for 60 seconds when enabled. Cache is bounded to 32 entries and cleared with settings, memory or history changes)
-- [ ] Compressed network requests — Pending
-- [ ] Interrupted task recovery — Pending
+- [ ] Compressed network requests — Partial (Connect accepts bounded gzip JSON uploads from supported browsers. Other APIs remain pending)
+- [ ] Interrupted task recovery — Partial (workspace search missions save progress every ten files and can resume from the saved cursor. Other task types remain pending)
 - [ ] Model checkpoint and rollback — Pending
 - [ ] Distributed AI processing across devices — Pending
 ## 3. JARVIS & Siri-Style Voice Assistant

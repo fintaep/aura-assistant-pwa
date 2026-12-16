@@ -1,6 +1,14 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createPairing,startConnect}=require('../backend/connect.cjs');
+const {createPairing,startConnect,decodeBody}=require('../backend/connect.cjs');
+test('Connect decodes gzip JSON and rejects oversized or unsupported encodings',()=>{
+  const {gzipSync}=require('node:zlib');
+  const input=Buffer.from(JSON.stringify({text:'hello'}));
+  assert.deepEqual(decodeBody(gzipSync(input),'gzip'),{text:'hello'});
+  assert.deepEqual(decodeBody(input),{text:'hello'});
+  assert.throws(()=>decodeBody(input,'br'));
+  assert.throws(()=>decodeBody(gzipSync(Buffer.alloc(7000001)),'gzip'));
+});
 test('pairing requires a current code and revocation invalidates sessions',()=>{
   const p=createPairing(),code=p.current().code;
   assert.equal(p.pair('invalid'),null);
