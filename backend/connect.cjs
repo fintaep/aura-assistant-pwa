@@ -36,7 +36,7 @@ function createPairing() {
     return true;
   }
   function revoke(){tokens.clear();expires=0;}
-  return {current,pair,authorized,revoke};
+  return {current,pair,authorized,revoke,forget:token=>tokens.delete(token)};
 }
 async function inbox(env) {
   const {state}=await workspace(env),dir=path.join(state,'inbox');
@@ -64,7 +64,7 @@ async function readFile(env,id) {
   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>5000000)throw Error('Invalid file.');
   return fs.readFile(file);
 }
-async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
+async function startConnect(env=process.env,{port=3211,bind='0.0.0.0',llama=null}={}) {
   if(env.KAIROZ_CONNECT!=='1') return null;
   if(!env.KAIROZ_CONNECT_HOST || !env.KAIROZ_TLS_CERT || !env.KAIROZ_TLS_KEY || !env.KAIROZ_WORKSPACE)
     throw Error('Connect requires host, TLS certificate, TLS key and workspace.');
@@ -72,6 +72,10 @@ async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
   if(!/^[a-zA-Z0-9.-]+$/.test(host)) throw Error('Invalid Connect host.');
   const tls={cert:await fs.readFile(env.KAIROZ_TLS_CERT),key:await fs.readFile(env.KAIROZ_TLS_KEY)};
   const pairing=createPairing();
+  const chatEnabled=env.KAIROZ_CONNECT_CHAT==='1'&&!!llama?.enabled;
+  let chatController=null,chatOwner=null;
+  const revoke=pairing.revoke;
+  pairing.revoke=()=>{revoke();chatController?.abort()};
   let origin,listenPort;
   const server=https.createServer(tls,async(req,res)=>{
     const send=(status,data,type='application/json')=>{
@@ -90,14 +94,42 @@ async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
       }
       if(req.method!=='POST' || req.headers.origin!==origin ||
         !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) return send(403,{error:'Request denied'});
-      if(req.url!=='/api/pair' && !pairing.authorized((req.headers.authorization||'').replace(/^Bearer /,'')))
+      const bearer=(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(req.url!=='/api/pair' && !pairing.authorized(bearer))
         return send(401,{error:'Pair this device first'});
+      if(req.url==='/api/logout'){
+        pairing.forget(bearer);
+        if(chatOwner===bearer)chatController?.abort();
+        return send(200,{ok:true});
+      }
+      if(req.url==='/api/features')return send(200,{chatEnabled});
       let size=0;const chunks=[];
-      for await(const chunk of req){size+=chunk.length;if(size>7000000)return send(413,{error:'File too large'});chunks.push(chunk);}
+      const limit=req.url==='/api/file'?7000000:16000;
+      for await(const chunk of req){size+=chunk.length;if(size>limit)return send(413,{error:'Request too large'});chunks.push(chunk);}
       const body=decodeBody(Buffer.concat(chunks),req.headers['content-encoding']);
       if(req.url==='/api/pair') {
         const token=pairing.pair(body.code);
         return token?send(200,{token}):send(403,{error:'Invalid or expired code'});
+      }
+      if(!pairing.authorized(bearer))return send(401,{error:'Pair this device first'});
+      if(req.url==='/api/local-chat'){
+        if(!chatEnabled)return send(403,{error:'Desktop chat is disabled.'});
+        if(chatController)return send(429,{error:'Another device is using the model. Try again shortly.'});
+        if(typeof body?.question!=='string'||!body.question.trim()||body.question.length>2000)
+          return send(400,{error:'Enter a question up to 2,000 characters.'});
+        const controller=new AbortController();
+        chatController=controller;
+        chatOwner=bearer;
+        res.once('close',()=>controller.abort());
+        try{
+          const answer=await llama.chat([
+            {role:'system',content:'You are KAIROZ. Reply briefly in natural conversational Tanglish, using spoken Tamil written in Latin letters mixed with English. Preserve code. You cannot perform device actions.'},
+            {role:'user',content:body.question.trim()}
+          ],controller.signal);
+          if(!pairing.authorized(bearer))return send(401,{error:'Session expired.'});
+          return send(200,{answer});
+        }catch{return send(503,{error:'Desktop AI unavailable.'})}
+        finally{chatController=null;chatOwner=null}
       }
       if(req.url==='/api/handoff') {
         if(typeof body.text!=='string'||!body.text.trim()||body.text.length>10000) return send(400,{error:'Invalid task'});
@@ -120,6 +152,7 @@ async function startConnect(env=process.env,{port=3211,bind='0.0.0.0'}={}) {
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,bind,resolve)});
   listenPort=server.address().port;origin='https://'+host+':'+listenPort;
+  server.once('close',()=>chatController?.abort());
   return {server,pairing,origin};
 }
 module.exports={createPairing,startConnect,listInbox,readFile,decodeBody};

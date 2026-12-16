@@ -33,9 +33,8 @@ const assets = new Map([
   ['/icon-512.svg', ['icon-512.svg', 'image/svg+xml']],
   ['/aura-orb-reference.mp4', ['aura-orb-reference.mp4', 'video/mp4']]
 ]);
-function createServer({fetcher = fetch, env = process.env, connectService = null} = {}) {
+function createServer({fetcher = fetch, env = process.env, connectService = null,llama=createLlama(env)} = {}) {
   const monitor=createMonitor(env);
-  const llama=createLlama(env);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
@@ -352,8 +351,9 @@ if (require.main === module) {
     process.env.KAIROZ_LLAMA_SERVER||=path.join(runtime,'llama-b13361','llama-server.exe');
     const preferred=path.join(runtime,'Qwen3.5-4B.gguf');
     process.env.KAIROZ_GGUF||=fs.existsSync(preferred)?preferred:path.join(runtime,'qwen.gguf');
-    const connectService=await connect.startConnect(process.env);
-    const server=createServer({connectService});
+    const llama=createLlama(process.env);
+    const connectService=await connect.startConnect(process.env,{llama});
+    const server=createServer({connectService,llama});
     server.on('error',error=>{console.error('KAIROZ server:',error.message);process.exitCode=1;connectService?.server.close();});
     server.listen(3210,'127.0.0.1',()=>{
       scheduler.start(process.env);

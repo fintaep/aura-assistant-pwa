@@ -32,7 +32,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Compressed network requests — Partial (Connect accepts bounded gzip JSON uploads from supported browsers. Other APIs remain pending)
 - [ ] Interrupted task recovery — Partial (workspace search missions save progress every ten files and can resume from the saved cursor. Other task types remain pending)
 - [ ] Model checkpoint and rollback — Pending
-- [ ] Distributed AI processing across devices — Pending
+- [ ] Distributed AI processing across devices — Partial (paired Connect clients can send a question to the desktop GGUF engine with KAIROZ_CONNECT_CHAT enabled. No split inference across GPUs)
 ## 3. JARVIS & Siri-Style Voice Assistant
 
 - [ ] Custom wake word – Hey Kairoz — Partial (android-app; build tested, device unverified)
@@ -60,7 +60,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Wireless screen mirroring — Pending
 - [ ] USB connectivity — Pending
 - [ ] Remote desktop over internet — Pending
-- [ ] Offline LAN connectivity — Pending
+- [ ] Offline LAN connectivity — Partial (configured local HTTPS Connect can transfer files, tasks and local model queries. Physical phone pairing and offline LAN verification remain pending)
 - [ ] Wireless mouse and keyboard — Pending
 - [ ] Mobile as secondary monitor — Pending
 - [ ] Mobile as PC webcam — Pending

@@ -1,3 +1,5 @@
+#answer{white-space:pre-wrap;overflow-wrap:anywhere}
+button:disabled{opacity:.6;cursor:wait}
 :root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#080c10;color:#e9f4f7}
 body{margin:0;padding:18px}main{max-width:480px;margin:5vh auto}header{display:flex;align-items:center;gap:12px}
 header span{display:grid;place-items:center;width:48px;height:48px;border:1px solid #50e6ef;border-radius:14px;color:#50e6ef;font-size:28px}

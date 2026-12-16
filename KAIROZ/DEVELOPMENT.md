@@ -18,6 +18,8 @@ Connect is disabled by default. Configure `KAIROZ_CONNECT=1`, `KAIROZ_CONNECT_HO
 
 The desktop panel shows a short-lived pairing code and HTTPS address. Paired browsers can send notes and files up to 5 MB to the workspace inbox. Sessions expire after 12 hours and can be revoked from the desktop. Files are stored without execution. This feature requires a reachable LAN and trusted TLS. Remote desktop and screen streaming are still pending.
 
+Set KAIROZ_CONNECT_CHAT=1 alongside Connect and a working GGUF runtime to make Ask your PC available after pairing. Each prompt runs independently on the PC, with no cloud fallback, memory, documents or tool calls. One paired-device request can run at a time. Use Stop to cancel it. Forget this session revokes the current device token when the desktop is reachable.
+
 The settings dialog can export and restore an encrypted backup of local memories, opted-in conversation history, documents, missions, reminders and personal entries. The passphrase must contain at least 12 characters. Browser storage itself remains unencrypted.
 
 The full requested scope is tracked in [the feature acceptance checklist](FEATURE-ACCEPTANCE.md). Partial entries require further implementation or verification.

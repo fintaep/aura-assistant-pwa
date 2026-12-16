@@ -8,6 +8,16 @@
     <form id="pairForm"><label>Pairing code<input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
       <button>Pair device</button></form>
   </section>
+  <section id="localChat" hidden>
+    <h2>Ask your PC</h2>
+    <p>Each question runs separately on the paired PC. No cloud fallback.</p>
+    <form id="chatForm">
+      <label>Question<textarea required id="question" maxlength="2000" rows="3"></textarea></label>
+      <button id="ask">Ask KAIROZ</button>
+      <button type="button" hidden id="stopChat">Stop</button>
+    </form>
+    <div role="status" id="answer"></div>
+  </section>
   <section id="handoffPanel" hidden><h2>Send to desktop</h2>
     <form id="taskForm"><label>Task or note<textarea id="task" maxlength="10000" required rows="4"></textarea></label><button>Send handoff</button></form>
     <form id="fileForm"><label>File, up to 5 MB<input id="file" type="file" required></label><button>Send file</button></form>
