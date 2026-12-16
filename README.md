@@ -25,6 +25,12 @@ Set these environment variables before starting the desktop server to enable the
 | `HOME_ASSISTANT_URL` | Home Assistant server origin, for example `http://homeassistant.local:8123` |
 | `HOME_ASSISTANT_TOKEN` | Home Assistant long lived access token |
 | `HOME_ASSISTANT_ENTITIES` | Comma separated allowed entity IDs, such as `light.desk,switch.lamp` |
+| `KAIROZ_MCP_COMMAND` | Absolute path to a trusted local MCP server executable |
+| `KAIROZ_MCP_ARGS` | JSON array of server arguments |
+| `KAIROZ_MCP_ENV` | JSON object of additional environment variables for the server |
+| `KAIROZ_MCP_TOOLS` | Comma separated tool names permitted to run |
+
+For MCP, set these variables before starting KAIROZ. The desktop workspace can list tools and run permitted tools after confirmation. Each operation starts a new stdio server process. Only configure executables you trust; keep credentials outside the repository. Remote MCP transports are not supported.
 
 For device pairing on a trusted LAN, configure `KAIROZ_CONNECT=1`, `KAIROZ_CONNECT_HOST`, `KAIROZ_TLS_CERT`, and `KAIROZ_TLS_KEY`. Connect requires a certificate valid for the host name and listens on port 3211.
 

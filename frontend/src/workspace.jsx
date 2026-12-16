@@ -248,6 +248,49 @@ function HomePanel() {
   </section>;
 }
 
+function McpPanel() {
+  const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
+  const [enabled,setEnabled]=useState(false),[tools,setTools]=useState([]),[name,setName]=useState('');
+  const [args,setArgs]=useState('{}'),[result,setResult]=useState(''),[busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(desktop)fetch('/api/mcp/status').then(r=>r.json()).then(d=>setEnabled(d.configured===true)).catch(()=>{});
+  },[desktop]);
+  async function list() {
+    setBusy(true);setResult('');
+    try {
+      const r=await fetch('/api/mcp/tools'),data=await r.json();
+      if(!r.ok)throw Error(data.error||'Could not list tools.');
+      setTools(data.tools);setName(data.tools.find(t=>t.allowed)?.name||'');
+    } catch(e){setResult(e.message);}finally{setBusy(false);}
+  }
+  async function call() {
+    let parsed;
+    try{parsed=JSON.parse(args);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error();}
+    catch{setResult('Enter a JSON object for arguments.');return;}
+    if(!confirm('Run '+name+' with these arguments?'))return;
+    setBusy(true);setResult('');
+    try {
+      const r=await fetch('/api/mcp/call',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name,arguments:parsed,confirmed:true})}),data=await r.json();
+      if(!r.ok)throw Error(data.error||'Tool call failed.');
+      setResult(JSON.stringify(data.result,null,2));
+    } catch(e){setResult(e.message);}finally{setBusy(false);}
+  }
+  if(!enabled)return null;
+  const selected=tools.find(t=>t.name===name);
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">MCP tools</div><button className="small-link" disabled={busy} onClick={list}>List tools</button></div>
+    <p className="voice-note">Only tools allowed in desktop configuration can run.</p>
+    {tools.length>0&&<label>Tool<select value={name} onChange={e=>{setName(e.target.value);setArgs('{}');setResult('');}}>
+      <option value="">Select an allowed tool</option>{tools.filter(t=>t.allowed).map(t=><option key={t.name}>{t.name}</option>)}
+    </select></label>}
+    {selected&&<><p>{selected.description}</p><details><summary>Argument schema</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(selected.inputSchema,null,2)}</pre></details>
+      <label>Arguments (JSON)<textarea value={args} maxLength={16000} onChange={e=>setArgs(e.target.value)} style={{width:'100%'}}/></label>
+      <button className="btn" disabled={busy} onClick={call}>Run tool</button></>}
+    {result&&<pre role="status" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{result}</pre>}
+  </section>;
+}
+
 function ConnectPanel() {
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   const [info,setInfo]=useState(null),[items,setItems]=useState([]),[error,setError]=useState('');
@@ -686,7 +729,7 @@ function SettingsModal() {
 
 flushSync(()=>{
   const root = document.getElementById('kairozWorkspace');
-  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><ConnectPanel/><HomePanel/><VisionPanel/><StudioPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
+  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><McpPanel/><ConnectPanel/><HomePanel/><VisionPanel/><StudioPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
   const composer = document.getElementById('chatComposer');
   const log = document.getElementById('chatlog');
   const modals = document.getElementById('kairozModals');

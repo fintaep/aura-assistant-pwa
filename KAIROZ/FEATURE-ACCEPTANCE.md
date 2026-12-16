@@ -98,7 +98,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Task progress tracking — Partial (backend/missions.cjs; bounded workspace search)
 - [ ] Background task execution — Partial (backend/scheduler.cjs; scheduled searches while server runs)
 - [ ] Scheduled automation — Partial (backend/scheduler.cjs; scheduled workspace searches while server runs)
-- [ ] MCP integration — Pending
+- [ ] MCP integration — Partial (desktop local stdio client lists configured server tools and runs explicitly allowed tools after confirmation. Remote transports and agent orchestration remain pending)
 - [ ] Custom SKILL.md support — Pending
 - [ ] Automatic skill creation — Pending
 - [ ] Workflow recording — Pending
@@ -345,7 +345,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] LangGraph — Pending
 - [ ] ONNX Runtime — Pending
 - [ ] WebRTC — Pending
-- [ ] MCP — Pending
+- [ ] MCP — Partial (local stdio tool listing and confirmed calls via backend/mcp.cjs; remote transports remain pending)
 ## 19. Professional Development Workflow
 
 - [ ] Existing repository audit — Pending

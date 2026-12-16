@@ -10,6 +10,7 @@ const connect=require('../backend/connect.cjs');
 const studio=require('../backend/studio.cjs');
 const modelRouter=require('../backend/model-router.cjs');
 const agents=require('../backend/agents.cjs');
+const mcp=require('../backend/mcp.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -41,6 +42,23 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Invalid host'});
     if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, {error:'Invalid origin'});
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, {error:'Cross-site request denied'});
+    if(req.method==='GET' && req.url==='/api/mcp/status') {
+      try{return send(200,{configured:!!mcp.config(env)});}catch{return send(200,{configured:false});}
+    }
+    if(req.method==='GET' && req.url==='/api/mcp/tools') {
+      try{return send(200,{tools:await mcp.list(env)});}catch{return send(400,{error:'MCP server unavailable. Check its configuration.'});}
+    }
+    if(req.method==='POST' && req.url==='/api/mcp/call') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>20000)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
+        return send(200,{result:await mcp.call(env,body.name,body.arguments)});
+      } catch{return send(400,{error:'MCP tool call failed or is not allowed.'});}
+    }
     if(req.method==='GET' && req.url==='/api/connect-info')
       return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
     if(req.method==='GET' && req.url==='/api/studio/status')
