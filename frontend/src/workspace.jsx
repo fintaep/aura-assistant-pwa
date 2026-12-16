@@ -567,6 +567,7 @@ function SettingsModal() {
       <h2 id="settingsTitle">KAIROZ settings</h2>
       <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" placeholder="llama3.2"/>
         <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
+      <div className="field"><label htmlFor="replyLanguage">KAIROZ reply language</label><select id="replyLanguage" defaultValue="auto"><option value="auto">Automatic</option><option value="ta">Tamil</option><option value="en">English</option><option value="tanglish">Tanglish</option></select></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>
         <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to the selected cloud provider if local AI is unavailable. The web default is OVHcloud.</div></div>
       <div className="field" id="desktopProviderField" hidden>

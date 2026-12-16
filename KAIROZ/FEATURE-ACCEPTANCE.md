@@ -14,7 +14,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Context-aware intelligence — Pending
 - [ ] Predictive assistance — Pending
 - [ ] Personalized AI personality — Pending
-- [ ] Tamil, English and Tanglish support — Pending
+- [ ] Tamil, English and Tanglish support — Partial (site/kairoz-core.js and Settings offer explicit response language prompts. Output quality depends on the selected local/cloud model and is not linguistically certified)
 ## 2. Offline AI & Continuous Learning
 
 - [ ] Fully offline AI conversations — Pending

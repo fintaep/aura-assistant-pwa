@@ -41,6 +41,17 @@ test('consented fallback includes enabled memory', async () => {
 test('invalid model names rejected', () => {
   assert.throws(()=>core.saveSettings(storage(),{model:'bad model'}));
 });
+test('reply language preference is saved and applied to the assistant prompt',async()=>{
+  for(const [replyLanguage,phrase] of [['ta','Tamil using Tamil script'],['en','Reply in English'],['tanglish','natural Tanglish']]) {
+    const s=storage();core.saveSettings(s,{model:'llama3.2',replyLanguage});
+    assert.equal(core.settings(s).replyLanguage,replyLanguage);
+    await core.ask({question:'Vanakkam',storage:s,fetcher:async(url,options)=>{
+      const body=JSON.parse(options.body);
+      assert.ok(body.messages[0].content.includes(phrase));
+      return ok('Response');
+    }});
+  }
+});
 test('history is opt-in, bounded and deletable',()=>{
   const s=storage();
   core.appendHistory(s,'user','Private');
