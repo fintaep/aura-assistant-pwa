@@ -67,6 +67,8 @@ With `KAIROZ_WORKSPACE` configured, the desktop Local skills panel imports or cr
 
 Skills are used only after explicit selection for that task. They guide text responses and do not execute scripts, follow linked resources, or grant tool permissions. Agent output still depends on the installed model. Skills are unencrypted local files. Automated tests cover import, path boundaries, duplicate protection and propagation to all four local roles; browser smoke covers the save/select/run flow.
 
+Describe a workflow and choose **Draft skill with local AI** to generate editable instructions. Drafting uses the local agent team and does not create a file until **Save new skill** is selected. Both drafting and running can be stopped.
+
 ## Privacy and memory
 
 Cloud fallback is off by default. Enabling it permits sending the conversation and enabled saved facts to the existing OVHcloud endpoint when local inference fails. Availability and model access depend on the provider.

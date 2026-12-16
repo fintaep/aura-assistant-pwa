@@ -23,6 +23,11 @@ try {
   await page.goto('http://127.0.0.1:3210');
   await page.getByText('System monitor',{exact:true}).waitFor();
   await page.getByText('Add a skill',{exact:true}).click();
+  await page.getByLabel('Describe a workflow',{exact:true}).fill('Make a study plan.');
+  await page.getByRole('button',{name:'Draft skill with local AI'}).click();
+  await page.getByText('Draft ready. Review and edit the instructions, then Save new skill.',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Workflow instructions',{exact:true}).inputValue(),'A test image.');
+  assert.equal(await fs.stat(path.join(root,'.kairoz','skills')).catch(()=>null),null);
   await page.getByLabel('Skill name',{exact:true}).fill('study-helper');
   await page.getByLabel('Workflow instructions',{exact:true}).fill('Build a short study plan.');
   await page.getByRole('button',{name:'Save new skill'}).click();

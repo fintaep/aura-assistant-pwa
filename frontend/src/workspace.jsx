@@ -400,6 +400,7 @@ function SkillsPanel() {
   const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
   const [enabled,setEnabled]=useState(false),[items,setItems]=useState([]),[id,setId]=useState('');
   const [preview,setPreview]=useState(''),[name,setName]=useState(''),[content,setContent]=useState('');
+  const [description,setDescription]=useState('');
   const [question,setQuestion]=useState(''),[result,setResult]=useState(''),[busy,setBusy]=useState(false);
   const request=useRef(null);
   async function refresh(){
@@ -425,15 +426,25 @@ function SkillsPanel() {
       await refresh();setId(data.id);setName('');setContent('');setResult('Skill saved.');
     }catch(e){setResult(e.message)}finally{setBusy(false)}
   }
-  async function run(event){
-    event.preventDefault();const controller=new AbortController();request.current=controller;
-    setBusy(true);setResult('Local agents are preparing your workflow response…');
+  async function askAgents(task,skill){
+    const controller=new AbortController();request.current=controller;
+    const r=await fetch('/api/agents/run',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+      body:JSON.stringify({question:task,skill,model:window.KairozCore.settings(localStorage).model})});
+    const data=await r.json();if(!r.ok)throw Error(data.error);
+    return data.answer;
+  }
+  async function draft(){
+    setBusy(true);setResult('Local agents are drafting your skill…');
     try{
-      const r=await fetch('/api/agents/run',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-        body:JSON.stringify({question,skill:id,model:window.KairozCore.settings(localStorage).model})});
-      const data=await r.json();if(!r.ok)throw Error(data.error);
-      setResult(data.answer);
+      const answer=await askAgents('Write only the Markdown content of a reusable SKILL.md for this workflow. Include a title, when to use it, required inputs, numbered steps and how to check the result. Keep under 300 words. It guides local text responses only: do not claim scripts, files or external actions have run. Workflow description:\n'+description.trim());
+      if(new TextEncoder().encode(answer).length>16000)throw Error('Draft is too large. Describe a smaller workflow.');
+      setContent(answer);setResult('Draft ready. Review and edit the instructions, then Save new skill.');
     }catch(e){setResult(e.name==='AbortError'?'Stopped.':e.message)}finally{request.current=null;setBusy(false)}
+  }
+  async function run(event){
+    event.preventDefault();setBusy(true);setResult('Local agents are preparing your workflow response…');
+    try{setResult(await askAgents(question,id))}
+    catch(e){setResult(e.name==='AbortError'?'Stopped.':e.message)}finally{request.current=null;setBusy(false)}
   }
   if(!enabled)return null;
   return <section className="card">
@@ -443,20 +454,22 @@ function SkillsPanel() {
       <option value="">Choose a skill</option>{items.map(item=><option key={item.id}>{item.id}</option>)}
     </select></label>
     {preview&&<><details><summary>Preview skill instructions</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</pre></details>
-      <form onSubmit={run}><label>Task for this skill<textarea required maxLength={2400} value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} style={{width:'100%'}}/></label>
+      <form onSubmit={run}><label>Task for this skill<textarea aria-label="Task for this skill" required maxLength={2400} value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} style={{width:'100%'}}/></label>
         <button className="btn" disabled={busy}>Run skill with local agents</button>
-        {busy&&request.current&&<button type="button" className="small-link" onClick={()=>request.current.abort()}>Stop skill</button>}
       </form></>}
     <details><summary>Add a skill</summary><form onSubmit={save}>
       <label>Skill name<input required pattern="[a-z0-9][a-z0-9-]{0,59}" maxLength={60} value={name} disabled={busy} placeholder="study-helper" onChange={e=>setName(e.target.value)}/></label>
+      <label>Describe a workflow<textarea aria-label="Describe a workflow" maxLength={1600} value={description} disabled={busy} placeholder="Help me revise a chapter with a short plan and practice questions" onChange={e=>setDescription(e.target.value)} style={{width:'100%'}}/></label>
+      <button type="button" className="btn" disabled={busy||!description.trim()} onClick={draft}>Draft skill with local AI</button>
       <label>Import SKILL.md<input type="file" accept=".md,text/markdown,text/plain" disabled={busy} onChange={async e=>{
         const file=e.target.files?.[0];if(!file)return;
         if(file.size>16000){setResult('Choose a SKILL.md under 16 KB.');return}
         try{setContent(await file.text())}catch{setResult('Could not read this file.')}
       }}/></label>
-      <label>Workflow instructions<textarea required maxLength={16000} rows={5} value={content} disabled={busy} onChange={e=>setContent(e.target.value)} style={{width:'100%'}}/></label>
+      <label>Workflow instructions<textarea aria-label="Workflow instructions" required maxLength={16000} rows={5} value={content} disabled={busy} onChange={e=>setContent(e.target.value)} style={{width:'100%'}}/></label>
       <button className="btn" disabled={busy}>Save new skill</button>
     </form></details>
+    {busy&&request.current&&<button type="button" className="small-link" onClick={()=>request.current.abort()}>Stop workflow</button>}
     {result&&<pre role="status" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{result}</pre>}
   </section>;
 }
