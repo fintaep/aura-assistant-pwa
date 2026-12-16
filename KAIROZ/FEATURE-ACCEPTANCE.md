@@ -386,16 +386,16 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Complete source code — Partial (repository; incomplete product scope)
 - [ ] Installation documentation — Partial (KAIROZ/DEVELOPMENT.md)
 - [ ] User documentation — Partial (KAIROZ/DEVELOPMENT.md)
-- [ ] Verified test reports — Pending
+- [ ] Verified test reports — Partial ([Android packaging and web checks](https://github.com/fintaep/aura-assistant-pwa/actions/runs/49742006168), [dictation build](https://github.com/fintaep/aura-assistant-pwa/actions/runs/49742357052), [reminder and calendar build](https://github.com/fintaep/aura-assistant-pwa/actions/runs/49742646439). These runs do not establish physical device behavior)
 - [ ] Automatic update system — Pending
 ## 21. Existing GitHub Project
 
-- [ ] Repository: fintaep/aura-assistant-pwa — Pending
-- [ ] Development branch: kairoz-development — Pending
-- [ ] Roadmap: KAIROZ/ROADMAP.md — Pending
-- [ ] Project name: KAIROZ — Pending
-- [ ] Wake word: Hey Kairoz — Pending
-- [ ] Tagline: Beyond Intelligence. Beyond Assistance. — Pending
+- [x] Repository: fintaep/aura-assistant-pwa — Verified (origin)
+- [x] Development branch: kairoz-development — Verified (remote branch and CI runs)
+- [x] Roadmap: KAIROZ/ROADMAP.md — Verified (tracked in Git)
+- [x] Project name: KAIROZ — Verified (web title and Android manifest)
+- [ ] Wake word: Hey Kairoz — Partial (Android service matches the transcribed phrase. Real microphone recognition still needs device checks)
+- [x] Tagline: Beyond Intelligence. Beyond Assistance. — Verified (site/index.html)
 - [ ] Preserve original main branch. — Pending
 - [ ] Maximum free and open-source resources. — Pending
 - [ ] Minimum user intervention during development. — Pending
@@ -409,7 +409,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Document paid API requirements and hardware limitations. — Pending
 - [ ] Never claim untested features are functional. — Pending
 - [ ] Deliver only after mandatory release tests pass. — Pending
-- [ ] Current status: Development branch and roadmap created; functional implementation and testing pending. — Pending
+- [ ] Current status: Development branch and roadmap created; functional implementation and testing pending. — Partial (implementation and CI underway, integration and device checks outstanding)
 
 ## Verification
 

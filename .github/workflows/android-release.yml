@@ -1,4 +1,4 @@
-name: Build Aura Android APK
+name: Build KAIROZ Android APK
 
 on:
   push:
@@ -29,15 +29,15 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon -p android-app assembleDebug
       - name: Name installer
-        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk Aura-Android.apk
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk KAIROZ-Android.apk
       - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-build-${{ github.run_number }}
-          name: Aura Android build ${{ github.run_number }}
+          name: KAIROZ Android build ${{ github.run_number }}
           prerelease: false
           make_latest: true
-          files: Aura-Android.apk
+          files: KAIROZ-Android.apk
           fail_on_unmatched_files: true
           overwrite_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
