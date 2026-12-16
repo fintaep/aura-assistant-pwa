@@ -41,7 +41,7 @@ function ChatBubbles() {
     {['What time is it?', 'Show my reminders', 'What can you do?'].map(command=>
       <button key={command} onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:submit',{detail:command}))}>{command} <span aria-hidden="true">↗</span></button>)}
   </div>;
-  return items.map(item=><div key={item.id} className={'bubble '+item.who}><small>{item.who==='user'?'You':'KAIROZ'}</small>{item.text}</div>);
+  return items.map(item=><div key={item.id} className={'bubble '+item.who}><small>{item.who==='user'?'You':'KAIROZ'}</small>{item.text}{item.who==='assistant'&&<button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('KAIROZ response',item.text)}>Save as Markdown</button>}</div>);
 }
 
 function MissionPanel() {

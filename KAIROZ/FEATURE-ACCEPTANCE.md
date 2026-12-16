@@ -10,7 +10,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
 - [ ] Multimodal intelligence — Pending
 - [ ] Multiple AI agents — Partial (backend/agents.cjs runs local planner, specialist, reviewer and supervisor roles through Ollama. Roles share one selected model)
-- [ ] AI response verification — Pending
+- [ ] AI response verification — Partial (the optional local multi-agent mode asks a reviewer role to inspect drafts and a supervisor role to correct them. It has no verified external fact sources)
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
 - [ ] Predictive assistance — Pending
 - [ ] Personalized AI personality — Partial (Settings provide balanced, concise, detailed and warm reply styles. Model output can vary)
@@ -161,7 +161,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Personal notes — Partial (site/kairoz-productivity.js; local entries)
 - [ ] To-do lists — Partial (site/kairoz-productivity.js; local entries)
 - [ ] Expense tracking — Partial (site/kairoz-productivity.js; local entries)
-- [ ] Document creation — Pending
+- [ ] Document creation — Partial (site/kairoz-documents.js exports assistant responses as Markdown files. Rich text and office document formats are pending)
 - [ ] Universal file search — Pending
 - [ ] Personal knowledge management — Pending
 - [ ] Smart notification filtering — Pending
