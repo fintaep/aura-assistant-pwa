@@ -50,6 +50,10 @@
     responseCaches.delete(storage);
   }
   function clearMemory(storage) { storage.removeItem(memoryKey);storage.removeItem(versionKey);responseCaches.delete(storage); }
+  function saveCorrection(storage,text) {
+    if(typeof text!=='string'||!text.trim()||text.trim().length>470)throw Error('Enter a correction under 471 characters.');
+    remember(storage,'User correction: '+text.trim());
+  }
   function removeMemory(storage,index) {
     const facts=memories(storage);
     if(!Number.isInteger(index) || index<0 || index>=facts.length) throw Error('Memory not found.');
@@ -119,5 +123,5 @@
     }, 90000);
     return {answer, provider:'cloud'};
   }
-  return {settings, saveSettings, memories, remember, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
+  return {settings, saveSettings, memories, remember, saveCorrection, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
 });

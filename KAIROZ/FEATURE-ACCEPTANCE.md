@@ -179,7 +179,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Project history — Pending
 - [ ] Personal digital twin — Pending
 - [ ] Habit learning — Pending
-- [ ] Correction-based learning — Pending
+- [ ] Correction-based learning — Partial (users can explicitly save corrections from assistant replies to opt in local memory. Automatic correction detection is pending)
 - [ ] Memory versioning — Partial (site/kairoz-core.js keeps up to ten opt in local snapshots with preview and restore)
 - [ ] Selective memory deletion — Partial (site/kairoz-core.js; individual facts)
 - [ ] Encrypted memory backup — Partial (site/kairoz-backup.js; passphrase encrypted export)

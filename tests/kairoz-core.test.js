@@ -16,6 +16,16 @@ test('memory requires consent and can be deleted', () => {
   core.clearMemory(s);
   assert.deepEqual(core.memories(s),[]);
 });
+test('explicit corrections require memory consent and are removable',()=>{
+  const s=storage();
+  assert.throws(()=>core.saveCorrection(s,'Use short replies'),/Enable memory/);
+  core.saveSettings(s,{model:'llama3.2',memory:true});
+  core.saveCorrection(s,'Use short replies');
+  assert.deepEqual(core.memories(s),['User correction: Use short replies']);
+  assert.throws(()=>core.saveCorrection(s,' '.repeat(10)));
+  core.removeMemory(s,0);
+  assert.deepEqual(core.memories(s),[]);
+});
 test('local response is preferred', async () => {
   const calls = [];
   const result = await core.ask({question:'Hello',storage:storage(),fetcher:async url => {calls.push(url);return ok('Hi')}});

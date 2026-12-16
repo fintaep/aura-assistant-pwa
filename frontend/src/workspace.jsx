@@ -19,6 +19,26 @@ function ChatComposer() {
   </form>;
 }
 
+function CorrectionForm() {
+  const [open,setOpen]=useState(false),[text,setText]=useState(''),[message,setMessage]=useState('');
+  function save(event) {
+    event.preventDefault();
+    try {
+      window.KairozCore.saveCorrection(localStorage,text);
+      setText('');setOpen(false);setMessage('Correction saved to local memory.');
+    } catch(e){setMessage(e.message);}
+  }
+  return <div>
+    <button className="small-link" onClick={()=>{setOpen(!open);setMessage('');}}>{open?'Cancel correction':'Save a correction'}</button>
+    {open&&<form onSubmit={save}>
+      <label>What should KAIROZ remember?<textarea required maxLength={470} value={text} onChange={e=>setText(e.target.value)} style={{width:'100%'}}/></label>
+      <p className="voice-note">Requires local memory in Settings. This instruction can be removed from saved memories.</p>
+      <button className="btn">Save correction</button>
+    </form>}
+    {message&&<p role="status">{message}</p>}
+  </div>;
+}
+
 function ChatBubbles() {
   const [items, setItems] = useState(()=>window.KairozCore.settings(localStorage).history?
     window.KairozCore.history(localStorage).map(m=>({id:crypto.randomUUID(),who:m.role,text:m.content})):[]);
@@ -41,7 +61,7 @@ function ChatBubbles() {
     {['What time is it?', 'Show my reminders', 'What can you do?'].map(command=>
       <button key={command} onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:submit',{detail:command}))}>{command} <span aria-hidden="true">↗</span></button>)}
   </div>;
-  return items.map(item=><div key={item.id} className={'bubble '+item.who}><small>{item.who==='user'?'You':'KAIROZ'}</small>{item.text}{item.who==='assistant'&&<button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('KAIROZ response',item.text)}>Save as Markdown</button>}</div>);
+  return items.map(item=><div key={item.id} className={'bubble '+item.who}><small>{item.who==='user'?'You':'KAIROZ'}</small>{item.text}{item.who==='assistant'&&<><button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('KAIROZ response',item.text)}>Save as Markdown</button><CorrectionForm/></>}</div>);
 }
 
 function MissionPanel() {
