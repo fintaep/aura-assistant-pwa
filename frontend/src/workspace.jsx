@@ -565,7 +565,7 @@ function SettingsModal() {
   return <div className="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <section className="modal settings-modal">
       <h2 id="settingsTitle">KAIROZ settings</h2>
-      <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" placeholder="llama3.2"/>
+      <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" list="ollamaModels" placeholder="llama3.2 or auto"/><datalist id="ollamaModels"><option value="auto"/></datalist>
         <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
       <div className="field"><label htmlFor="replyLanguage">KAIROZ reply language</label><select id="replyLanguage" defaultValue="auto"><option value="auto">Automatic</option><option value="ta">Tamil</option><option value="en">English</option><option value="tanglish">Tanglish</option></select></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>

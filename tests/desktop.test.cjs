@@ -41,3 +41,20 @@ test('vision accepts local images only through the same-origin endpoint',async t
   assert.equal(request.url,'http://127.0.0.1:11434/api/chat');
   assert.equal(request.body.messages[0].images.length,1);
 });
+test('automatic model selection chooses an installed model for the request',async t=>{
+  const calls=[];
+  const server=createServer({fetcher:async(url,options={})=>{
+    calls.push({url,options});
+    if(url.endsWith('/api/tags'))return {ok:true,json:async()=>({models:[{name:'llama3.2:3b'},{name:'qwen2.5-coder:7b'}]})};
+    return {ok:true,json:async()=>({message:{content:'Fixed'}})};
+  }});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base='http://127.0.0.1:'+server.address().port;
+  const models=await (await fetch(base+'/api/models')).json();
+  assert.deepEqual(models.models,['llama3.2:3b','qwen2.5-coder:7b']);
+  const response=await fetch(base+'/api/chat',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},
+    body:JSON.stringify({model:'auto',messages:[{role:'user',content:'Fix this Python bug'}]})});
+  assert.equal(response.status,200);
+  assert.equal(JSON.parse(calls.at(-1).options.body).model,'qwen2.5-coder:7b');
+});

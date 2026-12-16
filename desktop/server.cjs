@@ -8,6 +8,7 @@ const scheduler=require('../backend/scheduler.cjs');
 const home=require('../backend/home-assistant.cjs');
 const connect=require('../backend/connect.cjs');
 const studio=require('../backend/studio.cjs');
+const modelRouter=require('../backend/model-router.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -186,6 +187,14 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       } catch { return send(400,{error:'Mission could not start. Check workspace configuration and permissions.'}); }
     }
     if (req.method === 'GET' && req.url === '/api/providers') return send(200, {providers:providers.configured(env)});
+    if (req.method === 'GET' && req.url === '/api/models') {
+      try {
+        const upstream=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
+        if(!upstream.ok)return send(200,{models:[]});
+        const data=await upstream.json();
+        return send(200,{models:Array.isArray(data.models)?data.models.map(item=>item.name).filter(name=>typeof name==='string'):[]});
+      } catch {return send(200,{models:[]});}
+    }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
       if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
         return send(403, {error:'Same-origin JSON required'});
@@ -207,9 +216,15 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
           return send(200, {message:{content}});
         }
         if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '')) return send(400, {error:'Invalid model'});
+        let model=body.model;
+        if(model==='auto') {
+          const tags=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
+          if(!tags.ok)return send(502,{error:'Could not list local Ollama models'});
+          model=modelRouter.choose((await tags.json()).models,body.messages).model;
+        }
         const upstream = await fetcher('http://127.0.0.1:11434/api/chat', {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({model:body.model, messages:body.messages, stream:false}),
+          body:JSON.stringify({model, messages:body.messages, stream:false}),
           redirect:'error', signal:AbortSignal.timeout(60000)
         });
         if (!upstream.ok) return send(502, {error:'Ollama request failed'});
