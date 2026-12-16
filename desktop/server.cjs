@@ -12,6 +12,7 @@ const modelRouter=require('../backend/model-router.cjs');
 const agents=require('../backend/agents.cjs');
 const mcp=require('../backend/mcp.cjs');
 const {telemetry}=require('../backend/telemetry.cjs');
+const semantic=require('../backend/semantic.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -174,6 +175,20 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         else return send(400,{error:'Invalid schedule action'});
         return send(200,{schedules:await scheduler.read(env)});
       } catch {return send(400,{error:'Could not update schedules'});}
+    }
+    if(req.method==='POST' && req.url==='/api/semantic-search'){
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try{
+        let size=0;const chunks=[];
+        for await(const chunk of req){
+          size+=chunk.length;
+          if(size>400000)return send(413,{error:'Search too large'});
+          chunks.push(chunk);
+        }
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        return send(200,{ranked:await semantic.rank(body,fetcher)});
+      }catch{return send(400,{error:'Semantic search unavailable. Check the installed Ollama embedding model.'})}
     }
     if (req.method === 'POST' && req.url === '/api/vision') {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))

@@ -713,6 +713,74 @@ function ProductivityPanel() {
   </section>;
 }
 
+function SemanticSearch({docs}){
+  const [query,setQuery]=useState(''),[model,setModel]=useState('embeddinggemma');
+  const [results,setResults]=useState([]),[status,setStatus]=useState('');
+  const current=useRef(null);
+  const [busy,setBusy]=useState(false);
+  function clear(){
+    current.current?.abort();current.current=null;
+    setResults([]);setStatus('');setBusy(false);
+  }
+  useEffect(()=>{
+    clear();
+    window.addEventListener('kairoz:memory-changed',clear);
+    window.addEventListener('storage',clear);
+    return ()=>{
+      current.current?.abort();
+      window.removeEventListener('kairoz:memory-changed',clear);
+      window.removeEventListener('storage',clear);
+    };
+  },[docs]);
+  if(location.protocol!=='http:'||!['127.0.0.1','localhost'].includes(location.hostname)||location.port!=='3210')return null;
+  async function search(event){
+    event.preventDefault();clear();
+    const core=window.KairozCore;
+    const entries=core.settings(localStorage).memory?
+      core.memories(localStorage).map(text=>({name:'Saved memory',text})):[];
+    for(const doc of docs){
+      for(let i=0;i<doc.text.length;i+=1050){
+        const text=doc.text.slice(i,i+1200).trim();
+        if(text)entries.push({name:doc.name,offset:i,text});
+        if(i+1200>=doc.text.length)break;
+      }
+    }
+    if(!entries.length){setStatus('Add a document or enable saved memories first.');return}
+    const controller=new AbortController();current.current=controller;setBusy(true);
+    const matches=[];
+    try{
+      for(let i=0;i<entries.length;i+=40){
+        const batch=entries.slice(i,i+40);
+        setStatus('Searching passages '+(i+1)+'–'+(i+batch.length)+' of '+entries.length);
+        const response=await fetch('/api/semantic-search',{method:'POST',signal:controller.signal,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({query:query.trim(),model:model.trim(),items:batch.map(item=>item.text)})});
+        const data=await response.json();
+        if(!response.ok)throw Error(data.error);
+        for(const row of data.ranked)matches.push({...batch[row.index],score:row.score});
+      }
+      if(controller.signal.aborted)return;
+      setResults(matches.sort((a,b)=>b.score-a.score).slice(0,5));
+      setStatus('Closest matches from '+entries.length+' passages. Scores measure similarity.');
+    }catch(error){if(!controller.signal.aborted)setStatus(error.message)}
+    finally{if(current.current===controller){current.current=null;setBusy(false)}}
+  }
+  return <details onToggle={e=>{if(!e.currentTarget.open)clear()}}>
+    <summary>Search documents and memories by meaning</summary>
+    <p className="voice-note">Sends your query, documents and enabled memories to Ollama on this PC. Requires an installed local embedding model.</p>
+    <form onSubmit={search}>
+      <label>Embedding model<input list="ollamaModels" required maxLength={100} value={model} onChange={e=>{clear();setModel(e.target.value)}}/></label>
+      <label>Find a passage<input required maxLength={2000} value={query} onChange={e=>{clear();setQuery(e.target.value)}}/></label>
+      <button disabled={busy||!query.trim()} className="btn">Search by meaning</button>
+      {(busy||results.length>0)&&<button type="button" className="small-link" onClick={clear}>{busy?'Cancel':'Clear results'}</button>}
+    </form>
+    <p role="status">{status}</p>
+    {results.map((item,i)=><details key={i}>
+      <summary>{item.name} · {item.score.toFixed(3)}</summary>
+      <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{item.text}</p>
+    </details>)}
+  </details>;
+}
+
 function DocumentsPanel() {
   const [docs, setDocs] = useState(() => window.KairozKnowledge.load(localStorage));
   const [error, setError] = useState('');
@@ -729,6 +797,7 @@ function DocumentsPanel() {
   }
   return <section className="card" id="documents">
     <div className="cardhead"><div className="cardtitle">Local documents</div></div>
+    <SemanticSearch docs={docs}/>
     <p className="voice-note">Text files are stored unencrypted in this browser. Cloud fallback can send matching excerpts.</p>
     <label>Add text document<input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={importFile} style={{width:'100%'}} /></label>
     {error && <p role="alert">{error}</p>}
@@ -765,6 +834,7 @@ function BackupControls() {
       const data=await window.KairozBackup.decrypt(await file.text(),password);
       if(!confirm('Replace matching local data with this backup?')) return;
       window.KairozBackup.restore(localStorage,data);
+      window.dispatchEvent(new Event('kairoz:memory-changed'));
       setPassword('');setMessage('Backup restored. Reload to display restored data.');
       window.dispatchEvent(new Event('kairoz:reminders'));
     } catch(e){setMessage(e.message);}

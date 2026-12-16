@@ -24,6 +24,8 @@ The full requested scope is tracked in [the feature acceptance checklist](FEATUR
 
 ## Frontend development
 
+On desktop, install a local embedding model in Ollama, for example with `ollama pull embeddinggemma`. Open Local documents and expand Search documents and memories by meaning. Select the installed model and enter a query. The panel compares the query to batches of up to forty passages including saved facts when memory is enabled. Results are ranked using cosine similarity. Closing the panel clears results. This manual search is separate from automatic keyword retrieval in chat.
+
 React components live in `frontend/src/`. Vite builds the workspace bundle into `site/kairoz-workspace.js` for the PWA and desktop launcher.
 
 Run `npm ci --prefix frontend` and `npm run build --prefix frontend` after editing components. Commit the generated bundle with the source. Run `npx playwright install chromium` from `frontend/`, then `node smoke.mjs` for browser checks.

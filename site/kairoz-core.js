@@ -7,6 +7,10 @@
   const defaults = { model: 'llama3.2', cloud: false, memory: false, memoryVersions:false, history:false, cache:false, provider:'ovh',replyLanguage:'tanglish',replyStyle:'balanced' };
   const responseCaches=new WeakMap();
   const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1',versionKey='kairoz-memory-versions-v1';
+  function invalidate(storage){
+    responseCaches.delete(storage);
+    if(typeof window!=='undefined')window.dispatchEvent(new Event('kairoz:memory-changed'));
+  }
   function settings(storage) {
     try {
       const value = JSON.parse(storage.getItem(settingsKey) || '{}');
@@ -17,7 +21,7 @@
     if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model)) throw Error('Enter a valid Ollama model name.');
     storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, memoryVersions:!!value.memory&&!!value.memoryVersions, history:!!value.history, cache:!!value.cache, provider:providerIds.includes(value.provider)?value.provider:'ovh',replyLanguage:'tanglish',replyStyle:['balanced','concise','detailed','warm'].includes(value.replyStyle)?value.replyStyle:'balanced'}));
     if(!value.memory||!value.memoryVersions)storage.removeItem(versionKey);
-    responseCaches.delete(storage);
+    invalidate(storage);
   }
   function memories(storage) {
     try { const list = JSON.parse(storage.getItem(memoryKey) || '[]'); return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(-50) : []; }
@@ -39,7 +43,7 @@
   function restoreMemoryVersion(storage,id) {
     if(!settings(storage).memoryVersions)throw Error('Memory versions are disabled.');
     const version=memoryVersions(storage).find(v=>v.id===id);if(!version)throw Error('Memory version not found.');
-    recordVersion(storage,memories(storage));storage.setItem(memoryKey,JSON.stringify(version.facts));responseCaches.delete(storage);
+    recordVersion(storage,memories(storage));storage.setItem(memoryKey,JSON.stringify(version.facts));invalidate(storage);
   }
   function remember(storage, text) {
     if (!settings(storage).memory) throw Error('Enable memory in Settings first.');
@@ -47,9 +51,9 @@
     if (!fact) throw Error('Provide a fact to remember.');
     const current=memories(storage);if(!current.includes(fact))recordVersion(storage,current);
     storage.setItem(memoryKey, JSON.stringify([...new Set([...current, fact])].slice(-50)));
-    responseCaches.delete(storage);
+    invalidate(storage);
   }
-  function clearMemory(storage) { storage.removeItem(memoryKey);storage.removeItem(versionKey);responseCaches.delete(storage); }
+  function clearMemory(storage) { storage.removeItem(memoryKey);storage.removeItem(versionKey);invalidate(storage); }
   function saveCorrection(storage,text) {
     if(typeof text!=='string'||!text.trim()||text.trim().length>470)throw Error('Enter a correction under 471 characters.');
     remember(storage,'User correction: '+text.trim());
@@ -106,7 +110,7 @@
     if(!Number.isInteger(index) || index<0 || index>=facts.length) throw Error('Memory not found.');
     const removed=facts.splice(index,1)[0];storage.setItem(memoryKey,JSON.stringify(facts));
     const versions=memoryVersions(storage).map(v=>({...v,facts:v.facts.filter(f=>f!==removed)}));
-    if(versions.length)storage.setItem(versionKey,JSON.stringify(versions));responseCaches.delete(storage);
+    if(versions.length)storage.setItem(versionKey,JSON.stringify(versions));invalidate(storage);
   }
   const historyKey='kairoz-history-v1';
   function history(storage) {
@@ -120,7 +124,7 @@
     if(!settings(storage).history || !['user','assistant'].includes(role)) return;
     storage.setItem(historyKey,JSON.stringify([...history(storage),{role,content:String(content).slice(0,16000)}].slice(-100)));
   }
-  function clearHistory(storage){storage.removeItem(historyKey);responseCaches.delete(storage);}
+  function clearHistory(storage){storage.removeItem(historyKey);invalidate(storage);}
   async function ask({question, history = [], documents = [], storage, fetcher = fetch}) {
     const prefs = settings(storage);
     const facts = prefs.memory ? memories(storage) : [];

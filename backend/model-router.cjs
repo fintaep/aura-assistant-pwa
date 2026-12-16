@@ -11,7 +11,8 @@ function task(messages) {
   return 'general';
 }
 function choose(models,messages) {
-  const available=(Array.isArray(models)?models:[]).map(item=>typeof item==='string'?item:item?.name).filter(name=>typeof name==='string'&&/^[a-zA-Z0-9_.:/-]{1,100}$/.test(name));
+  const available=(Array.isArray(models)?models:[]).map(item=>typeof item==='string'?item:item?.name)
+    .filter(name=>typeof name==='string'&&/^[a-zA-Z0-9_.:/-]{1,100}$/.test(name)&&!/embed|(?:^|[/:_-])(bge|e5|all-minilm|cloud)(?:$|[/:_-])/i.test(name));
   if(!available.length)throw Error('No local Ollama models are installed.');
   const kind=task(messages),needles={vision:/vision|llava|moondream|bakllava|minicpm-v/i,code:/coder|code|devstral/i,
     reasoning:/reason|deepseek-r1|qwq|think|math/i,general:/llama|qwen|mistral|gemma|phi|command-r/i};

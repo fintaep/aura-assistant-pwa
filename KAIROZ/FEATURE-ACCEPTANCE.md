@@ -175,7 +175,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Conversation history — Partial (site/kairoz-core.js; opt-in local storage)
 - [ ] User preference learning — Partial (users can save preference corrections to opt in local memory and choose reply language and style. Automatic inference is pending)
 - [ ] Personal knowledge graph — Pending
-- [ ] Semantic memory search — Pending
+- [ ] Semantic memory search — Partial (desktop Local documents ranks enabled memory and document passages using a local Ollama embedding model. Live model quality and mobile integration remain unverified)
 - [ ] Project history — Pending
 - [ ] Personal digital twin — Pending
 - [ ] Habit learning — Partial (local task suggestions identify repeated completion hours across at least three days in the last month)
