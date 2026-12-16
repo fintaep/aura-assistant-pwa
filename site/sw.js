@@ -1,6 +1,6 @@
 const SCOPE=new URL(self.registration.scope);
 const CACHE_PREFIX='kairoz-shell-'+encodeURIComponent(SCOPE.pathname)+'-';
-const CACHE_NAME=CACHE_PREFIX+'v21';
+const CACHE_NAME=CACHE_PREFIX+'v22';
 const SHELL=['./','./index.html','./kairoz-core.js','./kairoz-documents.js','./kairoz-missions.js','./kairoz-knowledge.js','./kairoz-productivity.js','./kairoz-backup.js','./kairoz-workspace.js','./kairoz-theme.css','./kairoz-core-orb.svg','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 const SHELL_URLS=new Set(SHELL.map(file=>new URL(file,SCOPE).href));
 

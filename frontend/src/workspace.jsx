@@ -656,7 +656,10 @@ function SettingsModal() {
       </div>
       <div className="field"><label><input type="checkbox" id="memoryConsent"/> Enable local memory</label>
         <div className="voice-note">Use “remember …” to save a fact. Browser storage is not encrypted.</div>
+        <label><input type="checkbox" id="memoryVersionsConsent"/> Keep local memory versions</label>
+        <div className="voice-note">Keep up to ten previous versions. Disabling this option deletes the versions.</div>
         <button type="button" className="btn" id="clearMemory">Delete saved memories</button><div id="memoryList" className="voice-note"/>
+        <div id="memoryVersionsList" className="voice-note"/>
         <button type="button" className="btn" id="saveAI">Save AI settings</button></div>
       <div className="field"><label><input type="checkbox" id="historyConsent"/> Save conversation history on this device</label>
         <div className="voice-note">History is stored unencrypted and may be included in AI requests.</div>

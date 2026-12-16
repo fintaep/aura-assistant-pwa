@@ -4,36 +4,58 @@
   else root.KairozCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
   const providerIds = ['ovh','openai','gemini','claude','deepseek','grok'];
-  const defaults = { model: 'llama3.2', cloud: false, memory: false, history:false, cache:false, provider:'ovh',replyLanguage:'auto',replyStyle:'balanced' };
+  const defaults = { model: 'llama3.2', cloud: false, memory: false, memoryVersions:false, history:false, cache:false, provider:'ovh',replyLanguage:'auto',replyStyle:'balanced' };
   const responseCaches=new WeakMap();
-  const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1';
+  const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1',versionKey='kairoz-memory-versions-v1';
   function settings(storage) {
     try {
       const value = JSON.parse(storage.getItem(settingsKey) || '{}');
-      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true, history:value.history===true, cache:value.cache===true, provider:providerIds.includes(value.provider)?value.provider:'ovh',replyLanguage:['auto','ta','en','tanglish'].includes(value.replyLanguage)?value.replyLanguage:'auto',replyStyle:['balanced','concise','detailed','warm'].includes(value.replyStyle)?value.replyStyle:'balanced' };
+      return { model: typeof value.model === 'string' && /^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model) ? value.model : defaults.model, cloud: value.cloud === true, memory: value.memory === true, memoryVersions:value.memory===true&&value.memoryVersions===true, history:value.history===true, cache:value.cache===true, provider:providerIds.includes(value.provider)?value.provider:'ovh',replyLanguage:['auto','ta','en','tanglish'].includes(value.replyLanguage)?value.replyLanguage:'auto',replyStyle:['balanced','concise','detailed','warm'].includes(value.replyStyle)?value.replyStyle:'balanced' };
     } catch { return {...defaults}; }
   }
   function saveSettings(storage, value) {
     if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(value.model)) throw Error('Enter a valid Ollama model name.');
-    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, history:!!value.history, cache:!!value.cache, provider:providerIds.includes(value.provider)?value.provider:'ovh',replyLanguage:['auto','ta','en','tanglish'].includes(value.replyLanguage)?value.replyLanguage:'auto',replyStyle:['balanced','concise','detailed','warm'].includes(value.replyStyle)?value.replyStyle:'balanced'}));
+    storage.setItem(settingsKey, JSON.stringify({model:value.model, cloud:!!value.cloud, memory:!!value.memory, memoryVersions:!!value.memory&&!!value.memoryVersions, history:!!value.history, cache:!!value.cache, provider:providerIds.includes(value.provider)?value.provider:'ovh',replyLanguage:['auto','ta','en','tanglish'].includes(value.replyLanguage)?value.replyLanguage:'auto',replyStyle:['balanced','concise','detailed','warm'].includes(value.replyStyle)?value.replyStyle:'balanced'}));
+    if(!value.memory||!value.memoryVersions)storage.removeItem(versionKey);
     responseCaches.delete(storage);
   }
   function memories(storage) {
     try { const list = JSON.parse(storage.getItem(memoryKey) || '[]'); return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(-50) : []; }
     catch { return []; }
   }
+  function memoryVersions(storage) {
+    try {
+      const list=JSON.parse(storage.getItem(versionKey)||'[]');
+      return Array.isArray(list)?list.filter(v=>v&&typeof v.id==='string'&&typeof v.time==='string'&&Array.isArray(v.facts))
+        .slice(0,10).map(v=>({...v,facts:v.facts.filter(f=>typeof f==='string').slice(-50)})):[];
+    } catch{return [];}
+  }
+  function recordVersion(storage,facts) {
+    if(!settings(storage).memoryVersions)return;
+    const versions=memoryVersions(storage);
+    if(versions[0]&&JSON.stringify(versions[0].facts)===JSON.stringify(facts))return;
+    storage.setItem(versionKey,JSON.stringify([{id:crypto.randomUUID(),time:new Date().toISOString(),facts},...versions].slice(0,10)));
+  }
+  function restoreMemoryVersion(storage,id) {
+    if(!settings(storage).memoryVersions)throw Error('Memory versions are disabled.');
+    const version=memoryVersions(storage).find(v=>v.id===id);if(!version)throw Error('Memory version not found.');
+    recordVersion(storage,memories(storage));storage.setItem(memoryKey,JSON.stringify(version.facts));responseCaches.delete(storage);
+  }
   function remember(storage, text) {
     if (!settings(storage).memory) throw Error('Enable memory in Settings first.');
     const fact = text.trim().slice(0, 500);
     if (!fact) throw Error('Provide a fact to remember.');
-    storage.setItem(memoryKey, JSON.stringify([...new Set([...memories(storage), fact])].slice(-50)));
+    const current=memories(storage);if(!current.includes(fact))recordVersion(storage,current);
+    storage.setItem(memoryKey, JSON.stringify([...new Set([...current, fact])].slice(-50)));
     responseCaches.delete(storage);
   }
-  function clearMemory(storage) { storage.removeItem(memoryKey);responseCaches.delete(storage); }
+  function clearMemory(storage) { storage.removeItem(memoryKey);storage.removeItem(versionKey);responseCaches.delete(storage); }
   function removeMemory(storage,index) {
     const facts=memories(storage);
     if(!Number.isInteger(index) || index<0 || index>=facts.length) throw Error('Memory not found.');
-    facts.splice(index,1);storage.setItem(memoryKey,JSON.stringify(facts));responseCaches.delete(storage);
+    const removed=facts.splice(index,1)[0];storage.setItem(memoryKey,JSON.stringify(facts));
+    const versions=memoryVersions(storage).map(v=>({...v,facts:v.facts.filter(f=>f!==removed)}));
+    if(versions.length)storage.setItem(versionKey,JSON.stringify(versions));responseCaches.delete(storage);
   }
   const historyKey='kairoz-history-v1';
   function history(storage) {
@@ -97,5 +119,5 @@
     }, 90000);
     return {answer, provider:'cloud'};
   }
-  return {settings, saveSettings, memories, remember, clearMemory, removeMemory, history, appendHistory, clearHistory, ask};
+  return {settings, saveSettings, memories, remember, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
 });

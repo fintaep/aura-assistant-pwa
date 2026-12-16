@@ -180,11 +180,11 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Personal digital twin — Pending
 - [ ] Habit learning — Pending
 - [ ] Correction-based learning — Pending
-- [ ] Memory versioning — Pending
+- [ ] Memory versioning — Partial (site/kairoz-core.js keeps up to ten opt in local snapshots with preview and restore)
 - [ ] Selective memory deletion — Partial (site/kairoz-core.js; individual facts)
 - [ ] Encrypted memory backup — Partial (site/kairoz-backup.js; passphrase encrypted export)
 - [ ] Cross-device memory synchronization — Pending
-- [ ] Personal memory time machine — Pending
+- [ ] Personal memory time machine — Partial (Settings can preview and restore saved memory snapshots. Versions are removed when disabled or when all memories are deleted)
 ## 10. AI Dreaming System
 
 - [ ] Idle-time learning — Pending

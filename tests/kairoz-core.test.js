@@ -87,3 +87,15 @@ test('individual memories can be removed',()=>{
   core.remember(s,'One');core.remember(s,'Two');core.removeMemory(s,0);
   assert.deepEqual(core.memories(s),['Two']);
 });
+test('memory versions restore snapshots and permanently remove deleted facts',()=>{
+  const s=storage();core.saveSettings(s,{model:'llama3.2',memory:true,memoryVersions:true});
+  core.remember(s,'First');core.remember(s,'Private');core.remember(s,'Third');
+  assert.ok(core.memoryVersions(s).some(v=>v.facts.includes('Private')));
+  core.removeMemory(s,1);
+  assert.ok(core.memoryVersions(s).every(v=>!v.facts.includes('Private')));
+  const version=core.memoryVersions(s).find(v=>v.facts.includes('First'));
+  core.restoreMemoryVersion(s,version.id);assert.deepEqual(core.memories(s),['First']);
+  core.clearMemory(s);assert.deepEqual(core.memoryVersions(s),[]);
+  core.remember(s,'New');core.saveSettings(s,{model:'llama3.2',memory:true,memoryVersions:false});
+  assert.deepEqual(core.memoryVersions(s),[]);
+});

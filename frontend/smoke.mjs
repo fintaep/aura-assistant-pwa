@@ -38,7 +38,15 @@ try {
     await page.locator('#settingsBtn').click();
     await page.locator('#localModel').fill('llama3.2');
     await page.locator('#memoryConsent').check();
+    await page.locator('#memoryVersionsConsent').check();
     await page.locator('#saveAI').click();
+    await page.locator('#saveVoice').click();
+    for(const fact of ['Project Alpha','Project Beta']){
+      await page.getByLabel('Message KAIROZ').fill('remember '+fact);
+      await page.getByRole('button',{name:'Send message'}).click();
+    }
+    await page.locator('#settingsBtn').click();
+    assert.ok(await page.locator('#memoryVersionsList details').count()>=2);
     await page.locator('#saveVoice').click();
     await page.locator('#addTop').click();
     await page.locator('#reminderTitle').fill('Review release');
