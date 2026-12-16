@@ -52,6 +52,10 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   assert.equal(quality.blackCount,1);assert.equal(quality.freezeCount,1);
   const report=JSON.parse((await studio.artifact(env,result.id,'json')).data.toString());
   assert.equal(report.black[0].duration,.5);assert.equal(report.freezes[0].duration,2);
+  const grade=await studio.colorAssist(env,{id:result.id,relative:'reference.mp4'},async()=>({stderr:'frame:0\n lavfi.signalstats.YAVG=20\n lavfi.signalstats.SATAVG=10\n lavfi.signalstats.YMIN=0\n lavfi.signalstats.YMAX=40\n\nframe:1\n lavfi.signalstats.YAVG=40\n lavfi.signalstats.SATAVG=20\n'}));
+  assert.equal(grade.samples,2);assert.equal(grade.averageLuminance,30);assert.equal(grade.averageSaturation,15);
+  assert.ok(grade.advice.some(line=>line.includes('exposure')));
+  assert.ok(grade.advice.some(line=>line.includes('saturation')));
   await assert.rejects(studio.prepare(env,{relative:'../outside.mp4',title:'Test'},runner));
   await assert.rejects(studio.artifact(env,'../../x','jsx'));
 });

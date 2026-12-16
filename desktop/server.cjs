@@ -57,7 +57,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         return res.end(data);
       } catch{return send(404,{error:'Artifact unavailable'});}
     }
-    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions','/api/studio/inspect'].includes(req.url)) {
+    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions','/api/studio/inspect','/api/studio/color'].includes(req.url)) {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
         return send(403,{error:'Same-origin JSON required'});
       try {
@@ -70,6 +70,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         }
         if(req.url==='/api/studio/captions')return send(200,await studio.captions(env,body));
         if(req.url==='/api/studio/inspect')return send(200,await studio.inspect(env,body));
+        if(req.url==='/api/studio/color')return send(200,await studio.colorAssist(env,body));
         return send(200,await studio.prepare(env,{relative:body.relative,title:body.title}));
       } catch{return send(400,{error:'Studio operation failed. Check the workspace video and tool configuration.'});}
     }

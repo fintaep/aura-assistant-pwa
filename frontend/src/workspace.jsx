@@ -332,6 +332,7 @@ function StudioPanel() {
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   const [status,setStatus]=useState(null),[relative,setRelative]=useState(''),[title,setTitle]=useState('Reference composition');
   const [result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[captionBusy,setCaptionBusy]=useState(false),[captionReady,setCaptionReady]=useState(false),[inspectionBusy,setInspectionBusy]=useState(false),[inspection,setInspection]=useState(null);
+  const [colorBusy,setColorBusy]=useState(false),[colorReport,setColorReport]=useState(null);
   const [assetQuery,setAssetQuery]=useState(''),[assetData,setAssetData]=useState(null),[assetError,setAssetError]=useState(''),[assetBusy,setAssetBusy]=useState(false);
   useEffect(()=>{if(desktop)fetch('/api/studio/status').then(r=>r.json()).then(setStatus).catch(()=>{});},[desktop]);
   async function request(route,body) {
@@ -339,7 +340,7 @@ function StudioPanel() {
     const data=await response.json();if(!response.ok)throw Error(data.error||'Studio operation failed.');return data;
   }
   async function prepare(event) {
-    event.preventDefault();setBusy(true);setMessage('');setResult(null);setCaptionReady(false);setInspection(null);
+    event.preventDefault();setBusy(true);setMessage('');setResult(null);setCaptionReady(false);setInspection(null);setColorReport(null);
     try {setResult(await request('prepare',{relative,title}));}
     catch(e){setMessage(e.message);}
     finally{setBusy(false);}
@@ -360,6 +361,12 @@ function StudioPanel() {
     try{setInspection(await request('inspect',{id:result.id,relative}));setMessage('Video inspection is complete.');}
     catch(e){setMessage(e.message);}
     finally{setInspectionBusy(false);}
+  }
+  async function analyzeColor() {
+    setColorBusy(true);setMessage('Measuring sample frames locally…');
+    try{setColorReport(await request('color',{id:result.id,relative}));setMessage('Color measurements are ready. Review the suggestions before editing.');}
+    catch(e){setMessage(e.message);}
+    finally{setColorBusy(false);}
   }
   async function scanAssets() {
     setAssetBusy(true);setAssetError('');
@@ -384,6 +391,8 @@ function StudioPanel() {
       {result.timeline && <p><a className="small-link" href={url('xml')} download="kairoz-reference-timeline.xml">Download Premiere-compatible editable timeline</a></p>}
       {status.captions && <p><button className="btn" disabled={captionBusy} onClick={generateCaptions}>{captionBusy?'Transcribing locally…':'Generate local captions'}</button>{captionReady&&<> · <a className="small-link" href={url('srt')} download="kairoz-captions.srt">Download SRT captions</a></>}</p>}
       <p><button className="btn" disabled={inspectionBusy} onClick={inspectVideo}>{inspectionBusy?'Inspecting locally…':'Inspect video quality'}</button>{inspection&&<> <span>{inspection.blackCount} black-frame spans · {inspection.freezeCount} freeze spans</span> · <a className="small-link" href={url('json')} download="kairoz-video-inspection.json">Download report</a></>}</p>
+      <p><button className="btn" disabled={colorBusy} onClick={analyzeColor}>{colorBusy?'Analyzing color…':'Get color grading suggestions'}</button></p>
+      {colorReport&&<div><p>Average luminance {colorReport.averageLuminance} · average saturation {colorReport.averageSaturation} · {colorReport.samples} sample frames</p>{colorReport.advice.map(item=><p className="voice-note" key={item}>{item}</p>)}</div>}
       {result.warning && <p>{result.warning}</p>}
       <a className="small-link" href={url('jsx')} download="kairoz-composition.jsx">Download AE script</a>
       {status.afterEffects && <button className="btn" onClick={launch}>Run in After Effects</button>}

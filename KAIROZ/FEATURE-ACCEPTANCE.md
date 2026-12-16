@@ -120,7 +120,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Motion graphics creation — Pending
 - [ ] Keyframe and expression generation — Pending
 - [ ] Automatic caption generation — Partial (backend/studio.cjs runs a configured local Whisper executable and exports SRT. Requires a locally installed Whisper model, and real speech transcription is not yet verified)
-- [ ] Colour grading assistance — Pending
+- [ ] Colour grading assistance — Partial (backend/studio.cjs measures one frame per second with FFmpeg and suggests exposure/saturation review. Suggestions are heuristic and do not modify footage)
 - [ ] Graphic design automation — Pending
 - [ ] Image and asset generation — Pending
 - [ ] 3D modelling assistance — Pending

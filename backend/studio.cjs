@@ -199,6 +199,35 @@ async function inspect(env,{id,relative},runner=run) {
   await fs.writeFile(target,JSON.stringify(report,null,2),{flag:'wx'});
   return {report:'.kairoz/studio/'+id+'.json',blackCount:black.length,freezeCount:freezes.length};
 }
+async function colorAssist(env,{id,relative},runner=run) {
+  if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Invalid studio project.');
+  const {file,dir}=await source(env,relative);
+  const project=await fs.lstat(path.join(dir,id+'.jsx'));
+  if(!project.isFile()||project.isSymbolicLink())throw Error('Invalid studio project.');
+  const ffmpeg=env.KAIROZ_FFMPEG||'ffmpeg';
+  const result=await runner(ffmpeg,['-v','info','-nostdin','-protocol_whitelist','file,pipe','-i',file,
+    '-vf','fps=1,signalstats,metadata=print:file=-','-an','-f','null','-'],
+    {timeout:900000,maxBuffer:4000000,windowsHide:true});
+  const output=(result.stderr||'')+'\n'+(result.stdout||''),samples=[];
+  for(const block of output.split(/\n\s*\n/)) {
+    const sample={};
+    for(const key of ['YAVG','SATAVG','YMIN','YMAX']) {
+      const match=block.match(new RegExp('lavfi\\.signalstats\\.'+key+'=([\\d.]+)'));
+      if(match)sample[key.toLowerCase()]=Number(match[1]);
+    }
+    if(Number.isFinite(sample.yavg)&&Number.isFinite(sample.satavg))samples.push(sample);
+  }
+  if(!samples.length)throw Error('FFmpeg did not return color measurements.');
+  const mean=key=>samples.reduce((sum,item)=>sum+item[key],0)/samples.length;
+  const luma=mean('yavg'),saturation=mean('satavg'),advice=[];
+  if(luma<35)advice.push('Average luminance is low. Review exposure and shadow detail.');
+  else if(luma>210)advice.push('Average luminance is high. Review highlight detail.');
+  else advice.push('Average luminance is within a broad viewing range. Check scene by scene.');
+  if(saturation<25)advice.push('Average saturation is muted. Consider selective color enhancement.');
+  else if(saturation>110)advice.push('Average saturation is high. Check vivid colors for clipping.');
+  else advice.push('Average saturation is moderate. Check skin tones and individual scenes.');
+  return {source:path.basename(file),samples:samples.length,averageLuminance:Number(luma.toFixed(1)),averageSaturation:Number(saturation.toFixed(1)),advice};
+}
 async function launch(env,id) {
   if(!env.KAIROZ_AFTERFX || path.basename(env.KAIROZ_AFTERFX).toLowerCase()!=='afterfx.exe')throw Error('After Effects is not configured.');
   const {file,data}=await artifact(env,id,'jsx');
@@ -207,4 +236,4 @@ async function launch(env,id) {
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
 }
-module.exports={prepare,artifact,assets,captions,inspect,launch,script,premiereXml};
+module.exports={prepare,artifact,assets,captions,inspect,colorAssist,launch,script,premiereXml};
