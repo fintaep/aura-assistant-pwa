@@ -9,6 +9,7 @@ const home=require('../backend/home-assistant.cjs');
 const connect=require('../backend/connect.cjs');
 const studio=require('../backend/studio.cjs');
 const modelRouter=require('../backend/model-router.cjs');
+const agents=require('../backend/agents.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -210,6 +211,16 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         await response.json();
         return send(200,{model:body.model,installed:true});
       } catch {return send(502,{error:'Ollama model download failed or timed out.'});}
+    }
+    if(req.method==='POST' && req.url==='/api/agents/run') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Task too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        return send(200,await agents.execute({question:body.question,fetcher}));
+      } catch(error){return send(502,{error:error.message==='Enter a task under 2,400 characters.'?error.message:'Local agent team unavailable. Check Ollama and its installed models.'});}
     }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
       if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))

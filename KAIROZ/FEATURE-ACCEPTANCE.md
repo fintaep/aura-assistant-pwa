@@ -9,7 +9,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Automatic AI model selection — Partial (backend/model-router.cjs routes coding, reasoning, vision and general text tasks across installed Ollama model names. It does not benchmark quality or hardware fit)
 - [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
 - [ ] Multimodal intelligence — Pending
-- [ ] Multiple AI agents — Pending
+- [ ] Multiple AI agents — Partial (backend/agents.cjs runs local planner, specialist, reviewer and supervisor roles through Ollama. Roles share one selected model)
 - [ ] AI response verification — Pending
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
 - [ ] Predictive assistance — Pending
@@ -80,7 +80,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Lenovo Smart Connect-style functionality — Pending
 ## 5. Autonomous AI Agent
 
-- [ ] Automatic task planning — Pending
+- [ ] Automatic task planning — Partial (backend/agents.cjs asks a local planner to break one request into up to four steps)
 - [ ] Professional workflow generation — Pending
 - [ ] Autonomous task execution — Pending
 - [ ] Computer screen understanding — Pending
@@ -94,7 +94,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Automatic error detection — Pending
 - [ ] Automatic error recovery — Pending
 - [ ] Multi-agent collaboration — Pending
-- [ ] AI supervisor — Pending
+- [ ] AI supervisor — Partial (backend/agents.cjs reviews a draft and asks a local supervisor agent to produce a corrected response)
 - [ ] Task progress tracking — Partial (backend/missions.cjs; bounded workspace search)
 - [ ] Background task execution — Partial (backend/scheduler.cjs; scheduled searches while server runs)
 - [ ] Scheduled automation — Partial (backend/scheduler.cjs; scheduled workspace searches while server runs)

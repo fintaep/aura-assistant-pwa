@@ -4,12 +4,15 @@ import {flushSync} from 'react-dom';
 
 function ChatComposer() {
   const [text, setText] = useState('');
+  const [agents,setAgents]=useState(false);
+  const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
   return <form className="chatbar" onSubmit={event=>{
     event.preventDefault();
     if (!text.trim()) return;
-    window.dispatchEvent(new CustomEvent('kairoz:submit',{detail:text}));
+    window.dispatchEvent(new CustomEvent('kairoz:submit',{detail:desktop&&agents?{mode:'agents',question:text}:text}));
     setText('');
   }}>
+    {desktop&&<label style={{display:'flex',alignItems:'center',gap:5,fontSize:12,color:'var(--muted)',whiteSpace:'nowrap'}}><input type="checkbox" style={{flex:'none',width:14}} checked={agents} onChange={event=>setAgents(event.target.checked)}/>Multi-agent</label>}
     <input id="chatInput" value={text} onChange={event=>setText(event.target.value)}
       placeholder="Type a message to KAIROZ…" aria-label="Message KAIROZ" autoComplete="off" />
     <button className="send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m5 12 14-7-5 14-3-6-6-1Z" strokeLinejoin="round"/><path d="m11 13 4-4" strokeLinecap="round"/></svg></button>
