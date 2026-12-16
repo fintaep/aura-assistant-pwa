@@ -28,7 +28,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] GPU-accelerated processing — Pending
 - [ ] Low-bandwidth optimization — Pending
 - [ ] Automatic online/offline switching — Partial (site/kairoz-core.js; local-first and consented fallback)
-- [ ] Response caching — Pending
+- [ ] Response caching — Partial (site/kairoz-core.js can reuse identical local responses for 60 seconds when enabled. Cache is bounded to 32 entries and cleared with settings, memory or history changes)
 - [ ] Compressed network requests — Pending
 - [ ] Interrupted task recovery — Pending
 - [ ] Model checkpoint and rollback — Pending

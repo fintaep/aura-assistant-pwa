@@ -62,6 +62,15 @@ test('reply styles are saved and applied to the assistant prompt',async()=>{
     }});
   }
 });
+test('local response caching is opt in and cleared with history',async()=>{
+  const s=storage();let calls=0;
+  core.saveSettings(s,{model:'llama3.2',cache:true});
+  const ask=()=>core.ask({question:'Repeat this',storage:s,fetcher:async()=>{calls++;return ok('Answer')}});
+  assert.equal((await ask()).cached,undefined);
+  assert.equal((await ask()).cached,true);assert.equal(calls,1);
+  core.clearHistory(s);await ask();assert.equal(calls,2);
+  core.saveSettings(s,{model:'llama3.2',cache:false});await ask();await ask();assert.equal(calls,4);
+});
 test('history is opt-in, bounded and deletable',()=>{
   const s=storage();
   core.appendHistory(s,'user','Private');

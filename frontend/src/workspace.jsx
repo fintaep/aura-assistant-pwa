@@ -620,6 +620,7 @@ function SettingsModal() {
       <div className="field"><label htmlFor="replyStyle">KAIROZ reply style</label><select id="replyStyle" defaultValue="balanced"><option value="balanced">Balanced</option><option value="concise">Concise</option><option value="detailed">Detailed</option><option value="warm">Warm</option></select></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>
         <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to the selected cloud provider if local AI is unavailable. The web default is OVHcloud.</div></div>
+      <div className="field"><label><input type="checkbox" id="cacheConsent"/> Cache repeated local answers</label><div className="voice-note">Identical requests can reuse a local answer for 60 seconds while this page is open.</div></div>
       <div className="field" id="desktopProviderField" hidden>
         <label htmlFor="cloudProvider">Desktop cloud provider</label>
         <select id="cloudProvider" defaultValue="ovh">
