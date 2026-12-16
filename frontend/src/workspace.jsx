@@ -693,21 +693,34 @@ function ReminderCards() {
   useLayoutEffect(()=>{
     const refresh=()=>setItems(read());
     window.addEventListener('kairoz:reminders',refresh);
-    return ()=>window.removeEventListener('kairoz:reminders',refresh);
+    const clock=setInterval(refresh,15000);
+    return ()=>{clearInterval(clock);window.removeEventListener('kairoz:reminders',refresh)};
   },[]);
   const time=v=>new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(v));
   const date=v=>new Date(v).toDateString()===new Date().toDateString()?'Today':
     new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date(v));
-  const next=items[0];
+  const upcoming=items.filter(item=>Date.parse(item.time)>Date.now());
+  const next=upcoming[0];
+  const today=items.filter(item=>date(item.time)==='Today');
   return <>
     <section className="card" id="reminders">
       <div className="cardhead"><div className="cardtitle">Coming up</div><button className="small-link" id="addTop">+ Add reminder</button></div>
       {next?<div className="next"><div className="timebox">{time(next.time)}</div><div><div className="event-name">{next.title}</div><div className="event-meta">{date(next.time)}</div></div></div>:
         <div className="empty">Nothing scheduled yet. Add a reminder to get started.</div>}
+      {upcoming.length>0&&<details><summary>Manage upcoming reminders ({upcoming.length})</summary>
+        {upcoming.map(item=><div key={item.id} style={{marginTop:12,overflowWrap:'anywhere'}}>
+          <div>{item.title}</div>
+          <div className="event-meta">{new Date(item.time).toLocaleString()}</div>
+          <button className="small-link" onClick={()=>window.KairozDocuments.addToCalendar(item)}>
+            {window.AuraNative?.openCalendar?'Open in calendar':'Download calendar event'} · 30 min
+          </button>
+          <button className="small-link" onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:delete-reminder',{detail:item.id}))}>Remove</button>
+        </div>)}
+      </details>}
     </section>
     <section className="card">
       <div className="cardhead"><div className="cardtitle">Today</div><div id="todayLabel" style={{fontSize:12,color:'var(--muted)'}}/></div>
-      <div className="events" id="events">{items.length?items.slice(0,4).map(item=><div className="event" key={item.id}>
+      <div className="events" id="events">{today.length?today.map(item=><div className="event" key={item.id}>
         <div className="event-time">{time(item.time)}</div><div><div className="event-name">{item.title}
           <button className="delete" aria-label={'Delete '+item.title} onClick={()=>window.dispatchEvent(new CustomEvent('kairoz:delete-reminder',{detail:item.id}))}>×</button>
         </div><div className="event-meta">{date(item.time)}</div></div>

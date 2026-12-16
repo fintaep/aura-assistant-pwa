@@ -23,6 +23,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        manager.notify(title.hashCode(), notification)
+        if (androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            manager.notify(intent.dataString, title.hashCode(), notification)
+        }
     }
 }

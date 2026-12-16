@@ -40,6 +40,7 @@ class MainActivity : Activity() {
         private const val REQUEST_CALL = 404
         private const val REQUEST_SMS = 405
         private const val REQUEST_DICTATION = 406
+        private const val REQUEST_REMINDERS = 407
         @Volatile var current: WeakReference<MainActivity>? = null
 
         fun deliverVoiceResult(transcript: String, response: String) {
@@ -158,6 +159,8 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             REQUEST_LISTEN -> if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) beginListeningSetup()
+            REQUEST_REMINDERS -> if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED)
+                toastToPage("Notifications off-la irukku. App open irukkumbodhu mattum reminder theriyum.")
             REQUEST_DICTATION -> if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
                 beginDictation(offlineOnly)
             } else dictationEvent("error", "Mic permission kidaikkala.")
@@ -258,6 +261,14 @@ class MainActivity : Activity() {
     }
 
     inner class AuraBridge(private val activity: MainActivity) {
+        @JavascriptInterface fun openCalendar(title: String, start: Long) = activity.runOnUiThread {
+            val intent = Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.Events.TITLE, title.take(200))
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + 1800000L)
+            try { activity.startActivity(intent) }
+            catch (_: android.content.ActivityNotFoundException) { toastToPage("Calendar app kidaikkala.") }
+        }
         @JavascriptInterface fun dictate(offline: Boolean) = activity.runOnUiThread { beginDictation(offline) }
         @JavascriptInterface fun stopSpeech() = activity.runOnUiThread {
             pendingSpeech = null
@@ -380,12 +391,28 @@ class MainActivity : Activity() {
             return "ok"
         }
 
-        @JavascriptInterface fun scheduleReminder(title: String, atMillis: Long) {
+        @JavascriptInterface fun scheduleAlert(id: String, title: String, atMillis: Long): Boolean {
+            if (atMillis <= System.currentTimeMillis() || title.isBlank() || id.isBlank()) return false
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                activity.runOnUiThread { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_REMINDERS) }
+            }
             val alarm = activity.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val requestCode = (title.hashCode() xor atMillis.toInt()) and Int.MAX_VALUE
-            val intent = Intent(activity, ReminderReceiver::class.java).putExtra("title", title)
-            val pending = android.app.PendingIntent.getBroadcast(activity, requestCode, intent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
-            if (Build.VERSION.SDK_INT >= 23) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending) else alarm.set(AlarmManager.RTC_WAKEUP, atMillis, pending)
+            return try {
+                val intent = alertIntent(id).putExtra("title", title.take(200))
+                val pending = android.app.PendingIntent.getBroadcast(activity, 0, intent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
+                true
+            } catch (_: SecurityException) { false }
+        }
+
+        private fun alertIntent(id: String) = Intent(activity, ReminderReceiver::class.java)
+            .setData(Uri.fromParts("kairoz-reminder", id, null))
+
+        @JavascriptInterface fun cancelAlert(id: String) {
+            val pending = android.app.PendingIntent.getBroadcast(activity, 0, alertIntent(id),
+                android.app.PendingIntent.FLAG_NO_CREATE or android.app.PendingIntent.FLAG_IMMUTABLE) ?: return
+            (activity.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
         }
     }
 }

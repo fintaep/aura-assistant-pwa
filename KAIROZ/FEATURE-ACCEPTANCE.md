@@ -154,9 +154,9 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Gmail integration — Pending
 - [ ] WhatsApp integration — Pending
 - [ ] Telegram integration — Pending
-- [ ] Calendar management — Pending
+- [ ] Calendar management — Partial (upcoming reminders open a calendar draft on Android or export as iCalendar on web. Calendar reads and sync remain open)
 - [ ] Contact management — Partial (android-app and site; contact lookup and shortcuts)
-- [ ] Meeting scheduling — Pending
+- [ ] Meeting scheduling — Partial (reminder title and start time create a 30 minute calendar draft. Invites and availability checks remain open)
 - [ ] Daily morning briefing — Partial (Personal workspace generates an on demand briefing from local to-dos, notes and expenses. Automatic morning delivery is pending)
 - [ ] Personal notes — Partial (site/kairoz-productivity.js; local entries)
 - [ ] To-do lists — Partial (site/kairoz-productivity.js; local entries)
