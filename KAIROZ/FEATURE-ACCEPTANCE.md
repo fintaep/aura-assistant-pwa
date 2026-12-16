@@ -224,10 +224,10 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Home Assistant integration — Partial (backend/home-assistant.cjs; allowlisted light, switch and fan actions, mocked tests)
 - [ ] Smart light control — Partial (backend/home-assistant.cjs; mocked tests)
 - [ ] Smart fan control — Partial (backend/home-assistant.cjs; mocked tests)
-- [ ] AC and TV control — Pending
+- [ ] AC and TV control — Partial (Home Assistant climate and media_player power controls, climate temperature display. Actual devices unverified)
 - [ ] Smart plug control — Partial (backend/home-assistant.cjs; switch entities, mocked tests)
 - [ ] IoT device management — Pending
-- [ ] Sensor monitoring — Pending
+- [ ] Sensor monitoring — Partial (manual refresh of configured sensor and binary_sensor states and units)
 - [ ] Robotics integration — Pending
 - [ ] NFC automation — Pending
 - [ ] Bluetooth device control — Pending
@@ -235,7 +235,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Bluetooth earbuds integration — Pending
 - [ ] AR glasses integration — Pending
 - [ ] Supported vehicle integration — Pending
-- [ ] Custom smart home routines — Pending
+- [ ] Custom smart home routines — Partial (local named routines with action preview and ordered power changes, stop on first failed request. Actual devices unverified)
 ## 13. PC Maintenance & Optimization
 
 - [ ] CPU monitoring — Partial (backend/system-status.cjs; desktop)

@@ -10,6 +10,8 @@ The desktop vision panel accepts a file, an explicitly captured camera image, or
 
 For Home Assistant, set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` and `HOME_ASSISTANT_ENTITIES` in the environment before starting the desktop server. Use a comma-separated allowlist such as `light.office,switch.desk,fan.room`. Use HTTPS or a trusted local network. Device actions require confirmation. The token stays in the server environment.
 
+For read-only sensor values include sensor and binary_sensor IDs. Add climate and media_player IDs for power controls on supported AC units and TVs. Use Create routine to save up to ten power actions per routine in this browser. Running a routine previews each entity and power state. If a request fails, earlier changes may already have happened. Refresh to see reported device states.
+
 ## Optional LAN handoff
 
 Connect is disabled by default. Configure `KAIROZ_CONNECT=1`, `KAIROZ_CONNECT_HOST` with the desktop's LAN hostname or IP, `KAIROZ_TLS_CERT` and `KAIROZ_TLS_KEY` with paths to a certificate and private key, and `KAIROZ_WORKSPACE` before starting the desktop launcher. The certificate must be trusted by the mobile device and cover the chosen host. Keep the private key outside the repository.

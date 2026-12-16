@@ -150,9 +150,10 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         return send(403,{error:'Same-origin JSON required'});
       try {
         let size=0;const chunks=[];
-        for await(const chunk of req){size+=chunk.length;if(size>1024)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk);}
         const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
+        if(body.steps!==undefined)return send(200,await home.runRoutine(env,body.steps,fetcher));
         await home.setState(env,body.entity,body.on,fetcher);
         return send(200,{ok:true});
       } catch{return send(400,{error:'Device action failed or is not allowed'});}

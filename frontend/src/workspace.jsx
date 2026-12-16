@@ -293,6 +293,26 @@ function SystemMonitor() {
 function HomePanel() {
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   const [devices,setDevices]=useState(null),[error,setError]=useState('');
+  const [busy,setBusy]=useState(false),[status,setStatus]=useState('');
+  const [name,setName]=useState(''),[draft,setDraft]=useState({});
+  const key='kairoz-home-routines-v1';
+  const [routines,setRoutines]=useState(()=>{
+    try{
+      const rows=JSON.parse(localStorage.getItem(key)||'[]');
+      return rows.filter(row=>typeof row?.name==='string'&&Array.isArray(row.steps)&&row.steps.every(
+        step=>typeof step?.entity==='string'&&typeof step.on==='boolean')).slice(0,20);
+    }catch{return []}
+  });
+  function save(rows){
+    localStorage.setItem(key,JSON.stringify(rows));setRoutines(rows);
+  }
+  function createRoutine(event){
+    event.preventDefault();
+    const steps=Object.entries(draft).filter(([,value])=>value).map(([entity,value])=>({entity,on:value==='on'}));
+    if(!name.trim()||!steps.length||steps.length>10)return setError('Choose a name and 1 to 10 actions.');
+    if(routines.length>=20||routines.some(row=>row.name===name.trim()))return setError('Use a unique name. Up to 20 routines can be saved.');
+    save([...routines,{name:name.trim(),steps}]);setDraft({});setName('');setError('');
+  }
   async function refresh() {
     try {
       const response=await fetch('/api/home');const data=await response.json();
@@ -301,24 +321,49 @@ function HomePanel() {
     } catch(e){setError(e.message);}
   }
   useEffect(()=>{if(desktop)refresh();},[desktop]);
-  async function toggle(device) {
-    const on=device.state!=='on';
-    if(!confirm((on?'Turn on ':'Turn off ')+device.name+'?'))return;
+  async function run(steps) {
+    const summary=steps.map(({entity,on})=>(on?'Turn on ':'Turn off ')+entity).join('\n');
+    if(busy||!confirm(summary+'\n\nRun these actions?'))return;
+    setBusy(true);setStatus('');setError('');
     try {
       const response=await fetch('/api/home',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({entity:device.id,on,confirmed:true})});
-      if(!response.ok)throw Error('Device action failed.');
+        body:JSON.stringify({steps,confirmed:true})});
+      if(!response.ok)throw Error('Device action unavailable. Check your allowed devices.');
+      const {results}=await response.json(),failed=results.find(row=>!row.ok);
+      setStatus(failed?'Stopped at '+failed.entity+'. '+(results.length-1)+' prior actions accepted. Check device states before retrying.':
+        results.length+' actions accepted by Home Assistant.');
       await refresh();
-    } catch(e){setError(e.message);}
+    } catch(e){setError(e.message);}finally{setBusy(false)}
   }
   if(!desktop || (!devices && !error))return null;
+  const controllable=(devices||[]).filter(device=>!/^((binary_)?sensor)\./.test(device.id));
   return <section className="card">
     <div className="cardhead"><div className="cardtitle">Smart home</div><button className="small-link" onClick={refresh}>Refresh</button></div>
     {error && <p role="alert">{error}</p>}
-    {devices?.map(device=><div key={device.id} style={{display:'flex',justifyContent:'space-between',gap:8,marginBottom:8}}>
-      <span>{device.name} · {device.state}</span>
-      <button className="btn" disabled={!['on','off'].includes(device.state)} onClick={()=>toggle(device)}>{device.state==='on'?'Turn off':'Turn on'}</button>
+    {status&&<p role="status">{status}</p>}
+    {devices?.map(device=><div key={device.id} style={{display:'flex',justifyContent:'space-between',gap:8,marginBottom:8,overflowWrap:'anywhere'}}>
+      <span>{device.name} · {device.state} {device.unit}
+        {device.current!=null&&<small> · Current {String(device.current)}°</small>}
+        {device.target!=null&&<small> · Target {String(device.target)}°</small>}
+      </span>
+      {controllable.includes(device)&&<button className="btn" disabled={busy||['unknown','unavailable'].includes(device.state)}
+        onClick={()=>run([{entity:device.id,on:device.state==='off'}])}>{device.state==='off'?'Turn on':'Turn off'}</button>}
     </div>)}
+    {routines.map(row=><div key={row.name}>
+      <button className="btn" disabled={busy} onClick={()=>run(row.steps)}>Run {row.name}</button>
+      <button className="small-link" disabled={busy} onClick={()=>save(routines.filter(r=>r!==row))}>Remove</button>
+    </div>)}
+    {!!controllable.length&&<details><summary>Create routine</summary>
+      <form onSubmit={createRoutine}>
+        <label>Routine name<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)}/></label>
+        {controllable.map(d=><label key={d.id}>{d.name}
+          <select value={draft[d.id]||''} onChange={e=>setDraft({...draft,[d.id]:e.target.value})}>
+            <option value="">Skip</option><option value="on">Turn on</option><option value="off">Turn off</option>
+          </select>
+        </label>)}
+        <button className="btn">Save routine</button>
+      </form>
+    </details>}
   </section>;
 }
 
