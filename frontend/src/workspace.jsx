@@ -331,14 +331,14 @@ function VisionPanel() {
 function StudioPanel() {
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   const [status,setStatus]=useState(null),[relative,setRelative]=useState(''),[title,setTitle]=useState('Reference composition');
-  const [result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[captionBusy,setCaptionBusy]=useState(false),[captionReady,setCaptionReady]=useState(false);
+  const [result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[captionBusy,setCaptionBusy]=useState(false),[captionReady,setCaptionReady]=useState(false),[inspectionBusy,setInspectionBusy]=useState(false),[inspection,setInspection]=useState(null);
   useEffect(()=>{if(desktop)fetch('/api/studio/status').then(r=>r.json()).then(setStatus).catch(()=>{});},[desktop]);
   async function request(route,body) {
     const response=await fetch('/api/studio/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await response.json();if(!response.ok)throw Error(data.error||'Studio operation failed.');return data;
   }
   async function prepare(event) {
-    event.preventDefault();setBusy(true);setMessage('');setResult(null);setCaptionReady(false);
+    event.preventDefault();setBusy(true);setMessage('');setResult(null);setCaptionReady(false);setInspection(null);
     try {setResult(await request('prepare',{relative,title}));}
     catch(e){setMessage(e.message);}
     finally{setBusy(false);}
@@ -353,6 +353,12 @@ function StudioPanel() {
     try{await request('captions',{id:result.id,relative});setCaptionReady(true);setMessage('SRT captions are ready to download.');}
     catch(e){setMessage(e.message);}
     finally{setCaptionBusy(false);}
+  }
+  async function inspectVideo() {
+    setInspectionBusy(true);setMessage('Checking black frames and freezes locally…');
+    try{setInspection(await request('inspect',{id:result.id,relative}));setMessage('Video inspection is complete.');}
+    catch(e){setMessage(e.message);}
+    finally{setInspectionBusy(false);}
   }
   if(!desktop||!status?.enabled)return null;
   const url=ext=>'/api/studio/artifact?'+new URLSearchParams({id:result.id,ext});
@@ -370,6 +376,7 @@ function StudioPanel() {
       {result.sheet && <img src={url('jpg')} alt="Video contact sheet" style={{width:'100%',borderRadius:8}}/>}
       {result.timeline && <p><a className="small-link" href={url('xml')} download="kairoz-reference-timeline.xml">Download Premiere-compatible editable timeline</a></p>}
       {status.captions && <p><button className="btn" disabled={captionBusy} onClick={generateCaptions}>{captionBusy?'Transcribing locally…':'Generate local captions'}</button>{captionReady&&<> · <a className="small-link" href={url('srt')} download="kairoz-captions.srt">Download SRT captions</a></>}</p>}
+      <p><button className="btn" disabled={inspectionBusy} onClick={inspectVideo}>{inspectionBusy?'Inspecting locally…':'Inspect video quality'}</button>{inspection&&<> <span>{inspection.blackCount} black-frame spans · {inspection.freezeCount} freeze spans</span> · <a className="small-link" href={url('json')} download="kairoz-video-inspection.json">Download report</a></>}</p>
       {result.warning && <p>{result.warning}</p>}
       <a className="small-link" href={url('jsx')} download="kairoz-composition.jsx">Download AE script</a>
       {status.afterEffects && <button className="btn" onClick={launch}>Run in After Effects</button>}

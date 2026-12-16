@@ -35,6 +35,14 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   assert.equal(captions.captions,'.kairoz/studio/'+result.id+'.srt');
   assert.match((await studio.artifact(env,result.id,'srt')).data.toString(),/Hello/);
   await assert.rejects(studio.captions(env,{id:result.id,relative:'reference.mp4'}),/not configured/);
+  const quality=await studio.inspect(env,{id:result.id,relative:'reference.mp4'},async(command,args)=>{
+    assert.equal(command,'ffmpeg');
+    assert.ok(args.at(-5).includes('blackdetect'));
+    return {stderr:'[blackdetect] black_start:1 black_end:1.5 black_duration:0.5\n[freezedetect] freeze_start:2.0\n[freezedetect] freeze_end:4.0 freeze_duration:2.0\n'};
+  });
+  assert.equal(quality.blackCount,1);assert.equal(quality.freezeCount,1);
+  const report=JSON.parse((await studio.artifact(env,result.id,'json')).data.toString());
+  assert.equal(report.black[0].duration,.5);assert.equal(report.freezes[0].duration,2);
   await assert.rejects(studio.prepare(env,{relative:'../outside.mp4',title:'Test'},runner));
   await assert.rejects(studio.artifact(env,'../../x','jsx'));
 });

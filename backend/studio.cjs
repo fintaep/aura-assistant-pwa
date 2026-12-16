@@ -112,7 +112,7 @@ async function prepare(env,{relative,title},runner=run) {
   return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:'.kairoz/studio/'+id+'.jpg'};
 }
 async function artifact(env,id,ext) {
-  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml','srt'].includes(ext))throw Error('Invalid artifact.');
+  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml','srt','json'].includes(ext))throw Error('Invalid artifact.');
   const {state}=await workspace(env),dir=path.join(state,'studio');
   const stat=await fs.lstat(dir);
   if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
@@ -139,6 +139,31 @@ async function captions(env,{id,relative},runner=run) {
     return {captions:'.kairoz/studio/'+id+'.srt'};
   } finally {await fs.rm(output,{recursive:true,force:true});}
 }
+async function inspect(env,{id,relative},runner=run) {
+  if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Invalid studio project.');
+  const {file,dir}=await source(env,relative);
+  const project=await fs.lstat(path.join(dir,id+'.jsx'));
+  if(!project.isFile()||project.isSymbolicLink())throw Error('Invalid studio project.');
+  const ffmpeg=env.KAIROZ_FFMPEG||'ffmpeg';
+  const {stderr=''}=await runner(ffmpeg,['-v','info','-nostdin','-protocol_whitelist','file,pipe','-i',file,
+    '-vf','blackdetect=d=0.25:pix_th=0.10,freezedetect=n=-50dB:d=2','-an','-f','null','-'],
+    {timeout:900000,maxBuffer:4000000,windowsHide:true});
+  const black=[];
+  for(const match of stderr.matchAll(/black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)/g))
+    black.push({start:Number(match[1]),end:Number(match[2]),duration:Number(match[3])});
+  const freezes=[];
+  let pending=null;
+  for(const line of stderr.split(/\r?\n/)) {
+    const start=line.match(/freeze_start:\s*([\d.]+)/),end=line.match(/freeze_end:\s*([\d.]+)\s+freeze_duration:\s*([\d.]+)/);
+    if(start)pending=Number(start[1]);
+    if(end&&pending!==null){freezes.push({start:pending,end:Number(end[1]),duration:Number(end[2])});pending=null;}
+  }
+  if(pending!==null)freezes.push({start:pending,end:null,duration:null});
+  const report={source:path.basename(file),createdAt:new Date().toISOString(),checks:['black frames >= 0.25 seconds','frozen frames >= 2 seconds'],black,freezes};
+  const target=path.join(dir,id+'.json');
+  await fs.writeFile(target,JSON.stringify(report,null,2),{flag:'wx'});
+  return {report:'.kairoz/studio/'+id+'.json',blackCount:black.length,freezeCount:freezes.length};
+}
 async function launch(env,id) {
   if(!env.KAIROZ_AFTERFX || path.basename(env.KAIROZ_AFTERFX).toLowerCase()!=='afterfx.exe')throw Error('After Effects is not configured.');
   const {file,data}=await artifact(env,id,'jsx');
@@ -147,4 +172,4 @@ async function launch(env,id) {
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
 }
-module.exports={prepare,artifact,captions,launch,script,premiereXml};
+module.exports={prepare,artifact,captions,inspect,launch,script,premiereXml};

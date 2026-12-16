@@ -46,12 +46,12 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       try {
         const params=new URL(req.url,'http://localhost').searchParams,ext=params.get('ext');
         const {data}=await studio.artifact(env,params.get('id'),ext);
-        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':ext==='xml'?'application/xml; charset=utf-8':ext==='srt'?'application/x-subrip; charset=utf-8':'application/octet-stream',
-          ...(['jsx','xml','srt'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':ext==='xml'?'application/xml; charset=utf-8':ext==='srt'?'application/x-subrip; charset=utf-8':ext==='json'?'application/json; charset=utf-8':'application/octet-stream',
+          ...(['jsx','xml','srt','json'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
         return res.end(data);
       } catch{return send(404,{error:'Artifact unavailable'});}
     }
-    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions'].includes(req.url)) {
+    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions','/api/studio/inspect'].includes(req.url)) {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
         return send(403,{error:'Same-origin JSON required'});
       try {
@@ -63,6 +63,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
           await studio.launch(env,body.id);return send(200,{launched:true});
         }
         if(req.url==='/api/studio/captions')return send(200,await studio.captions(env,body));
+        if(req.url==='/api/studio/inspect')return send(200,await studio.inspect(env,body));
         return send(200,await studio.prepare(env,{relative:body.relative,title:body.title}));
       } catch{return send(400,{error:'Studio operation failed. Check the workspace video and tool configuration.'});}
     }
