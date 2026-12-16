@@ -33,8 +33,8 @@ function createLlama(env){
   const executable=env.KAIROZ_LLAMA_SERVER,model=env.KAIROZ_GGUF;
   const device=/^(Vulkan|CUDA)\d+$/.test(env.KAIROZ_LLAMA_DEVICE)?env.KAIROZ_LLAMA_DEVICE:null;
   const enabled=[executable,model].every(file=>typeof file==='string'&&path.isAbsolute(file)&&fs.existsSync(file));
-  let child,starting,closed=false,idle,active=0;
-  const stop=()=>{clearTimeout(idle);child?.kill();child=null;starting=null};
+  let child,starting,closed=false,idle,active=0,ready=false;
+  const stop=()=>{clearTimeout(idle);child?.kill();child=null;starting=null;ready=false};
   async function start(){
     if(!enabled||closed)throw Error('Local GGUF unavailable');
     const port=await freePort(),key=randomBytes(32).toString('hex');
@@ -46,14 +46,18 @@ function createLlama(env){
       {windowsHide:true,shell:false,stdio:'ignore',env:{PATH:env.PATH,SystemRoot:env.SystemRoot,
         TEMP:env.TEMP,TMP:env.TMP,HOME:env.HOME,USERPROFILE:env.USERPROFILE,LLAMA_API_KEY:key}});
     child=proc;
-    const reset=()=>{if(child===proc){child=null;starting=null}};
+    const reset=()=>{if(child===proc){child=null;starting=null;ready=false}};
     proc.once('error',reset);proc.once('exit',reset);
     const headers={Authorization:'Bearer '+key,'Content-Type':'application/json'};
-    for(let i=0;i<80&&child===proc;i++){
+    const deadline=Date.now()+90000;
+    while(Date.now()<deadline&&child===proc){
       await delay(250);
       try{
         const response=await fetch(url+'/v1/models',{headers,redirect:'error',signal:AbortSignal.timeout(1000)});
-        if(response.ok&&(await response.json()).data?.some(m=>m.id==='kairoz-local'))return {url,headers};
+        if(response.ok&&(await response.json()).data?.some(m=>m.id==='kairoz-local')){
+          ready=true;
+          return {url,headers};
+        }
         await response.body?.cancel();
       }catch{}
     }
@@ -83,7 +87,7 @@ function createLlama(env){
       if(!active&&!closed)idle=setTimeout(stop,300000).unref();
     }
   }
-  return {enabled,chat,info:()=>({enabled,loaded:!!child,model:enabled?path.basename(model):null,active,device}),
+  return {enabled,chat,info:()=>({enabled,loading:!!child&&!ready,loaded:ready,model:enabled?path.basename(model):null,active,device}),
     close(){closed=true;stop()}};
 }
 module.exports={createLlama};

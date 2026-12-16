@@ -283,7 +283,7 @@ function SystemMonitor() {
       {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
     </div>)}
     <DeviceReadings/>
-    {gguf?.enabled&&<p className="voice-note" style={{overflowWrap:'anywhere'}}>llama.cpp · {gguf.model} · {gguf.device||'Default device'} · {gguf.active?'Generating':gguf.loaded?'Loaded':'Ready to load'}</p>}
+    {gguf?.enabled&&<p className="voice-note" style={{overflowWrap:'anywhere'}}>llama.cpp · {gguf.model} · {gguf.device||'Default device'} · {gguf.loading?'Loading model':gguf.active?'Generating':gguf.loaded?'Loaded':'Ready to load'}</p>}
     <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
     <button className="btn" disabled={hardwareBusy} onClick={inspectHardware}>{hardwareBusy?'Detecting hardware…':'Detect hardware'}</button>
     {hardwareError&&<p role="alert">{hardwareError}</p>}

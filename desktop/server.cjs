@@ -294,15 +294,15 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > 12 ||
           !body.messages.every(m => m && ['system','user','assistant'].includes(m.role) && typeof m.content === 'string' && m.content.length <= 32000))
           return send(400, {error:'Invalid chat request'});
+        const controller=new AbortController();
+        res.once('close',()=>controller.abort());
         if (req.url === '/api/provider-chat') {
           if (!providers.configured(env).some(p=>p.id===body.provider)) return send(400, {error:'Provider not configured'});
-          const content=await providers.complete(body.provider,body.messages,{env,fetcher});
+          const content=await providers.complete(body.provider,body.messages,{env,fetcher,signal:controller.signal});
           return send(200, {message:{content}});
         }
         if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '')) return send(400, {error:'Invalid model'});
         let model=body.model,messages=body.messages;
-        const controller=new AbortController();
-        res.once('close',()=>controller.abort());
         if(model==='llama.cpp'){
           if(!llama.enabled)return send(503,{error:'GGUF runtime unavailable'});
           return send(200,{message:{content:await llama.chat(messages,controller.signal)}});
@@ -343,6 +343,15 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
 }
 if (require.main === module) {
   (async()=>{
+    const runtime=path.resolve(__dirname,'../../KAIROZ-Runtime');
+    const vulkan=path.join(runtime,'llama-vulkan','llama-server.exe');
+    if(!process.env.KAIROZ_LLAMA_SERVER&&fs.existsSync(vulkan)){
+      process.env.KAIROZ_LLAMA_SERVER=vulkan;
+      process.env.KAIROZ_LLAMA_DEVICE||='Vulkan0';
+    }
+    process.env.KAIROZ_LLAMA_SERVER||=path.join(runtime,'llama-b13361','llama-server.exe');
+    const preferred=path.join(runtime,'Qwen3.5-4B.gguf');
+    process.env.KAIROZ_GGUF||=fs.existsSync(preferred)?preferred:path.join(runtime,'qwen.gguf');
     const connectService=await connect.startConnect(process.env);
     const server=createServer({connectService});
     server.on('error',error=>{console.error('KAIROZ server:',error.message);process.exitCode=1;connectService?.server.close();});

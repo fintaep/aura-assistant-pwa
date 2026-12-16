@@ -9,7 +9,7 @@ function configured(env = process.env) {
   return Object.entries(definitions).filter(([,d])=>env[d.prefix+'_API_KEY'] && env[d.prefix+'_MODEL'])
     .map(([id,d])=>({id,model:env[d.prefix+'_MODEL']}));
 }
-async function complete(provider, messages, {env=process.env, fetcher=fetch} = {}) {
+async function complete(provider, messages, {env=process.env, fetcher=fetch,signal} = {}) {
   if (!Object.hasOwn(definitions, provider)) throw Error('Unknown provider');
   const d=definitions[provider], key=env[d.prefix+'_API_KEY'], model=env[d.prefix+'_MODEL'];
   if (!key || !model) throw Error('Provider is not configured');
@@ -22,7 +22,7 @@ async function complete(provider, messages, {env=process.env, fetcher=fetch} = {
   } else headers.Authorization='Bearer '+key;
   try {
     const response=await fetcher(d.url,{method:'POST',headers,body:JSON.stringify(body),
-      redirect:'error',signal:AbortSignal.timeout(90000)});
+      redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(90000)]):AbortSignal.timeout(90000)});
     if (!response.ok) throw Error('Provider returned HTTP '+response.status);
     const data=await response.json();
     const answer=d.anthropic ? data.content?.filter(c=>c.type==='text').map(c=>c.text).join('\n') :

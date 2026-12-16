@@ -9,7 +9,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Automatic AI model selection — Partial (backend/model-router.cjs routes coding, reasoning, vision and general text tasks across installed Ollama model names. It does not benchmark quality or hardware fit)
 - [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
 - [ ] Multimodal intelligence — Partial (desktop Vision sends camera or screen snapshots to a local vision model alongside a text prompt. Audio and video conversation are pending)
-- [ ] Multiple AI agents — Partial (backend/agents.cjs runs local planner, specialist, reviewer and supervisor roles through Ollama. Roles share one selected model)
+- [ ] Multiple AI agents — Partial (backend/agents.cjs runs planner, specialist, reviewer and supervisor roles through Ollama or llama.cpp. Roles share one selected model)
 - [ ] AI response verification — Partial (the optional local multi-agent mode asks a reviewer role to inspect drafts and a supervisor role to correct them. It has no verified external fact sources)
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
 - [ ] Predictive assistance — Partial (opt in local suggestions flag upcoming or overdue tasks and repeated completion hours. No background delivery)
@@ -17,7 +17,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Tamil, English and Tanglish support — Partial (chat, vision, agents and Android hands-free prompts request Tanglish in Latin letters regardless of input language. Output and pronunciation depend on the selected model and device)
 ## 2. Offline AI & Continuous Learning
 
-- [ ] Fully offline AI conversations — Partial (desktop/server.cjs routes chat directly to local Ollama. Full airplane-mode behavior across desktop and mobile is not verified)
+- [ ] Fully offline AI conversations — Partial (local desktop reply observed using llama.cpp and Qwen3.5-4B on Vulkan. Tanglish quality varies. Airplane mode and mobile local inference are unverified)
 - [ ] Local AI model storage — Partial (desktop Settings can ask Ollama to download a named model. Ollama manages the model files and storage location)
 - [ ] Continuous personalized learning — Pending
 - [ ] Long-term memory — Partial (site/kairoz-core.js; explicit local facts)

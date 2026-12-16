@@ -191,6 +191,13 @@
     currentReply=controller;
     window.dispatchEvent(new CustomEvent('kairoz:generating',{detail:true}));
     status.textContent=team?'Local agents work pannittu irukkaanga…':'Konjam wait pannunga…';
+    const progress=setTimeout(async()=>{
+      if(location.port!=='3210'||team||signal.aborted)return;
+      try{
+        const info=await (await fetch('/api/llama-runtime',{signal})).json();
+        if(currentReply===controller&&info.loading)status.textContent='Local model load aagudhu. Mudhal reply-ku konjam neram aagum.';
+      }catch{}
+    },3000);
     try{
       let answer;
       if(team){
@@ -211,6 +218,7 @@
         KairozCore.settings(localStorage).cloud?'AI connect aagala. Network-um provider settings-um check pannunga.':'Local AI connect aagala. Settings-la local model check pannunga.';
       bubble(msg,'assistant');say(msg);
     }finally{
+      clearTimeout(progress);
       if(currentReply===controller){
         currentReply=null;status.textContent='Ready';
         window.dispatchEvent(new CustomEvent('kairoz:generating',{detail:false}));
