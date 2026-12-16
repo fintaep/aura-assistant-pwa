@@ -28,6 +28,18 @@ test('daily briefing summarizes local tasks and expenses by currency',()=>{
   assert.equal(summary.openTodos,1);assert.equal(summary.completedToday,1);assert.equal(summary.notes,1);
   assert.deepEqual(summary.openTasks,['Open task']);assert.deepEqual(summary.expenses,{USD:300,INR:1250});
 });
+test('local suggestions use due dates and repeated completion hours',()=>{
+  const s=storage(),now=new Date(2026,11,16,12).getTime();
+  productivity.add(s,{type:'todo',text:'Due task',due:new Date(now+3600000).toISOString()});
+  assert.throws(()=>productivity.add(s,{type:'todo',text:'Invalid',due:'bad date'}));
+  const items=productivity.load(s);
+  for(let day=1;day<=3;day++)items.push({id:String(day),type:'todo',text:'Done',done:true,
+    completedAt:new Date(2026,11,16-day,9,15).toISOString()});
+  s.setItem('kairoz-productivity-v1',JSON.stringify(items));
+  const suggestions=productivity.suggestions(s,now);
+  assert.equal(suggestions[0].text,'Due task');
+  assert.deepEqual(suggestions[1],{kind:'habit',hour:9,days:3});
+});
 test('focus sessions pause, resume and complete using the saved deadline',()=>{
   const s=storage();
   productivity.focusStart(s,{task:'Review',minutes:1},1000);

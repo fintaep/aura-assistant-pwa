@@ -12,7 +12,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Multiple AI agents — Partial (backend/agents.cjs runs local planner, specialist, reviewer and supervisor roles through Ollama. Roles share one selected model)
 - [ ] AI response verification — Partial (the optional local multi-agent mode asks a reviewer role to inspect drafts and a supervisor role to correct them. It has no verified external fact sources)
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
-- [ ] Predictive assistance — Pending
+- [ ] Predictive assistance — Partial (opt in local suggestions flag upcoming or overdue tasks and repeated completion hours. No background delivery)
 - [ ] Personalized AI personality — Partial (Settings provide balanced, concise, detailed and warm reply styles. Model output can vary)
 - [ ] Tamil, English and Tanglish support — Partial (site/kairoz-core.js and Settings offer explicit response language prompts. Output quality depends on the selected local/cloud model and is not linguistically certified)
 ## 2. Offline AI & Continuous Learning
@@ -173,12 +173,12 @@ Each item comes from the supplied feature list. Partial means some capability ex
 
 - [ ] Permanent local memory — Pending
 - [ ] Conversation history — Partial (site/kairoz-core.js; opt-in local storage)
-- [ ] User preference learning — Pending
+- [ ] User preference learning — Partial (users can save preference corrections to opt in local memory and choose reply language and style. Automatic inference is pending)
 - [ ] Personal knowledge graph — Pending
 - [ ] Semantic memory search — Pending
 - [ ] Project history — Pending
 - [ ] Personal digital twin — Pending
-- [ ] Habit learning — Pending
+- [ ] Habit learning — Partial (local task suggestions identify repeated completion hours across at least three days in the last month)
 - [ ] Correction-based learning — Partial (users can explicitly save corrections from assistant replies to opt in local memory. Automatic correction detection is pending)
 - [ ] Memory versioning — Partial (site/kairoz-core.js keeps up to ten opt in local snapshots with preview and restore)
 - [ ] Selective memory deletion — Partial (site/kairoz-core.js; individual facts)

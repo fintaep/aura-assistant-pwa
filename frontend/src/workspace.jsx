@@ -546,12 +546,19 @@ function ProductivityPanel() {
   const [items,setItems]=useState(()=>api.load(localStorage));
   const [type,setType]=useState('todo'),[text,setText]=useState('');
   const [amount,setAmount]=useState(''),[currency,setCurrency]=useState('INR');
+  const [due,setDue]=useState(''),[proactive,setProactive]=useState(()=>localStorage.getItem('kairoz-suggestions-enabled')==='1');
+  const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{
+    if(!proactive)return;
+    const timer=setInterval(()=>setNow(Date.now()),60000);
+    return ()=>clearInterval(timer);
+  },[proactive]);
   const [error,setError]=useState('');
   const [briefing,setBriefing]=useState(null);
   const refresh=()=>{setItems(api.load(localStorage));setBriefing(null)};
   function submit(event) {
     event.preventDefault();
-    try {api.add(localStorage,{type,text,amount,currency});setText('');setAmount('');setError('');refresh();}
+    try {api.add(localStorage,{type,text,amount,currency,due:type==='todo'?due:undefined});setText('');setAmount('');setDue('');setError('');refresh();}
     catch(e){setError(e.message);}
   }
   const format=(cents,code)=>new Intl.NumberFormat(undefined,{style:'currency',currency:code}).format(cents/100);
@@ -567,6 +574,7 @@ function ProductivityPanel() {
         <option value="todo">To-do</option><option value="note">Note</option><option value="expense">Expense</option>
       </select></label>
       <label>Text<input required maxLength={1000} value={text} onChange={e=>setText(e.target.value)} style={{width:'100%'}}/></label>
+      {type==='todo'&&<label>Due date (optional)<input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)}/></label>}
       {type==='expense' && <div>
         <label>Amount<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
         <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}>
@@ -576,6 +584,18 @@ function ProductivityPanel() {
       <button className="btn">Add entry</button>
       {error && <p role="alert">{error}</p>}
     </form>
+    <div style={{marginTop:14}}>
+      <label><input type="checkbox" checked={proactive} onChange={e=>{
+        const enabled=e.target.checked;setProactive(enabled);setNow(Date.now());
+        localStorage.setItem('kairoz-suggestions-enabled',enabled?'1':'0');
+      }}/> Show local suggestions</label>
+      {proactive&&<div><p className="voice-note">Based on task due dates and recent completion times on this device.</p>
+        {api.suggestions(localStorage,now).length?api.suggestions(localStorage,now).map((s,i)=><p key={i}>
+          {s.kind==='due'?(s.overdue?'Overdue: ':'Due soon: ')+s.text+' · '+new Date(s.due).toLocaleString():
+            'You often finish tasks around '+String(s.hour).padStart(2,'0')+':00. Consider a focus session then.'}
+        </p>):<p>No suggestions yet.</p>}
+      </div>}
+    </div>
     <div style={{marginTop:14}}><button className="btn" onClick={()=>setBriefing(api.dailySummary(localStorage))}>Generate daily briefing</button>
       {briefing&&<div><p className="voice-note">Daily briefing · {briefing.date}</p><pre style={{whiteSpace:'pre-wrap',font:'inherit',overflowWrap:'anywhere'}}>{briefingText}</pre><button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('Daily briefing '+briefing.date,briefingText)}>Save briefing as Markdown</button></div>}
     </div>
@@ -586,6 +606,7 @@ function ProductivityPanel() {
           onChange={()=>{api.toggle(localStorage,item.id);refresh()}}/>}
         <span style={{flex:1,overflowWrap:'anywhere',textDecoration:item.done?'line-through':undefined}}>
           {item.type==='expense'?format(item.cents,item.currency)+' · ':item.type==='note'?'Note · ':''}{item.text}
+          {item.due&&<small> · Due {new Date(item.due).toLocaleString()}</small>}
         </span>
         <button className="small-link" onClick={()=>{api.remove(localStorage,item.id);refresh()}}>Remove</button>
       </div>)}

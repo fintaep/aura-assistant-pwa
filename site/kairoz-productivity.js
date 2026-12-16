@@ -12,12 +12,17 @@
     } catch { return []; }
   }
   function save(storage,items){storage.setItem(key,JSON.stringify(items));}
-  function add(storage,{type,text,amount,currency}) {
+  function add(storage,{type,text,amount,currency,due}) {
     text=String(text||'').trim();
     if(!['note','todo','expense'].includes(type) || !text || text.length>1000) throw Error('Enter valid text under 1,000 characters.');
     const items=load(storage);
     if(items.length>=500) throw Error('Remove an item before adding another.');
     const item={id:crypto.randomUUID(),type,text,created:new Date().toISOString(),done:false};
+    if(type==='todo' && due) {
+      const time=new Date(due);
+      if(typeof due!=='string'||!Number.isFinite(time.getTime()))throw Error('Enter a valid due date.');
+      item.due=time.toISOString();
+    }
     if(type==='expense') {
       if(!/^\d{1,8}(\.\d{1,2})?$/.test(String(amount)) || Number(amount)<=0 || !['INR','USD','EUR','GBP'].includes(currency))
         throw Error('Enter a positive amount with up to two decimal places and select a currency.');
@@ -32,6 +37,27 @@
     item.done=!item.done;if(item.done)item.completedAt=new Date().toISOString();else delete item.completedAt;save(storage,items);
   }
   function remove(storage,id){save(storage,load(storage).filter(x=>x.id!==id));}
+  function suggestions(storage,now=Date.now()) {
+    const items=load(storage),result=[];
+    for(const item of items.filter(x=>x.type==='todo'&&!x.done&&typeof x.due==='string')
+      .filter(x=>Number.isFinite(Date.parse(x.due))&&Date.parse(x.due)<=now+86400000)
+      .sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,5)) {
+      result.push({kind:'due',text:item.text,due:item.due,overdue:Date.parse(item.due)<now});
+    }
+    // Suggest a time window only after activity on at least three distinct days.
+    const hours=new Map();
+    for(const item of items) {
+      if(item.type!=='todo'||!item.done||!item.completedAt)continue;
+      const date=new Date(item.completedAt);
+      if(!Number.isFinite(date.getTime())||date.getTime()>now||now-date.getTime()>30*86400000)continue;
+      const hour=date.getHours(),day=date.getFullYear()+'-'+date.getMonth()+'-'+date.getDate();
+      if(!hours.has(hour))hours.set(hour,new Set());
+      hours.get(hour).add(day);
+    }
+    const best=[...hours].sort((a,b)=>b[1].size-a[1].size||a[0]-b[0])[0];
+    if(best&&best[1].size>=3)result.push({kind:'habit',hour:best[0],days:best[1].size});
+    return result;
+  }
   function dailySummary(storage,now=new Date()) {
     function day(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
     const date=day(now),items=load(storage);
@@ -70,5 +96,5 @@
     const state=focusLoad(storage,now);if(state.status==='paused'){state.status='running';state.endsAt=now+state.remaining*1000;storage.setItem(focusKey,JSON.stringify(state));}return state;
   }
   function focusReset(storage){storage.removeItem(focusKey);return focusLoad(storage);}
-  return {load,add,toggle,remove,dailySummary,focusLoad,focusStart,focusPause,focusResume,focusReset};
+  return {load,add,toggle,remove,suggestions,dailySummary,focusLoad,focusStart,focusPause,focusResume,focusReset};
 });
