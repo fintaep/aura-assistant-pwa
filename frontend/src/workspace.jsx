@@ -420,6 +420,42 @@ function StudioPanel() {
   </section>;
 }
 
+function FocusSession() {
+  const api=window.KairozProductivity;
+  const [session,setSession]=useState(()=>api.focusLoad(localStorage));
+  const [open,setOpen]=useState(false),[task,setTask]=useState(session.task||''),[minutes,setMinutes]=useState(session.duration/60),[error,setError]=useState('');
+  useEffect(()=>{
+    if(session.status!=='running')return;
+    const timer=setInterval(()=>setSession(api.focusLoad(localStorage)),1000);
+    return ()=>clearInterval(timer);
+  },[session.status]);
+  useEffect(()=>{
+    if(!open)return;
+    const close=event=>{if(event.key==='Escape')setOpen(false)};
+    window.addEventListener('keydown',close);return ()=>window.removeEventListener('keydown',close);
+  },[open]);
+  const clock=String(Math.floor(session.remaining/60)).padStart(2,'0')+':'+String(session.remaining%60).padStart(2,'0');
+  function start() {
+    try{setSession(session.status==='paused'?api.focusResume(localStorage):api.focusStart(localStorage,{task,minutes:Number(minutes)}));setError('');}
+    catch(e){setError(e.message);}
+  }
+  function reset(){setSession(api.focusReset(localStorage));setTask('');setMinutes(25);setError('');}
+  return <div style={{marginTop:14}}>
+    <button className="btn" onClick={()=>setOpen(true)}>{session.status==='running'?'Focus session · '+clock:'Open focus session'}</button>
+    {open&&<div className="modal-bg open" role="dialog" aria-modal="true" aria-labelledby="focusTitle" onClick={event=>{if(event.target===event.currentTarget)setOpen(false)}}>
+      <section className="modal"><h2 id="focusTitle">Focus session</h2>
+        <label>Task<input value={task} maxLength={100} disabled={['running','paused'].includes(session.status)} onChange={event=>setTask(event.target.value)} placeholder="What are you working on?"/></label>
+        <label>Minutes<input type="number" min="1" max="90" value={minutes} disabled={['running','paused'].includes(session.status)} onChange={event=>setMinutes(event.target.value)}/></label>
+        <p role="timer" style={{fontSize:36,fontVariantNumeric:'tabular-nums'}}>{clock}</p>
+        {session.status==='done'&&<p role="status">Focus session complete.</p>}
+        {session.status==='running'?<button className="btn" onClick={()=>setSession(api.focusPause(localStorage))}>Pause</button>:<button className="btn" onClick={start}>{session.status==='paused'?'Resume':'Start'}</button>}
+        <button className="btn" onClick={reset}>Reset</button><button className="btn" onClick={()=>setOpen(false)}>Close</button>
+        {error&&<p role="alert">{error}</p>}
+      </section>
+    </div>}
+  </div>;
+}
+
 function ProductivityPanel() {
   const api=window.KairozProductivity;
   const [items,setItems]=useState(()=>api.load(localStorage));
@@ -458,6 +494,7 @@ function ProductivityPanel() {
     <div style={{marginTop:14}}><button className="btn" onClick={()=>setBriefing(api.dailySummary(localStorage))}>Generate daily briefing</button>
       {briefing&&<div><p className="voice-note">Daily briefing · {briefing.date}</p><pre style={{whiteSpace:'pre-wrap',font:'inherit',overflowWrap:'anywhere'}}>{briefingText}</pre><button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('Daily briefing '+briefing.date,briefingText)}>Save briefing as Markdown</button></div>}
     </div>
+    <FocusSession/>
     <div style={{maxHeight:260,overflow:'auto'}}>
       {items.map(item=><div key={item.id} style={{display:'flex',gap:8,alignItems:'baseline',marginTop:8}}>
         {item.type==='todo' && <input aria-label={'Complete '+item.text} type="checkbox" checked={item.done}

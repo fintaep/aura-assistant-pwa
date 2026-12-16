@@ -40,6 +40,15 @@ try {
   await page.getByRole('button',{name:'Add entry'}).click();
   await page.getByRole('button',{name:'Generate daily briefing'}).click();
   await page.getByText('Open to-dos: 1',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Open focus session'}).click();
+  const focus=page.getByRole('dialog',{name:'Focus session'});
+  await focus.getByLabel('Task',{exact:true}).fill('Review project');
+  await focus.getByLabel('Minutes').fill('1');
+  await focus.getByRole('button',{name:'Start'}).click();
+  await focus.getByRole('button',{name:'Pause'}).click();
+  await focus.getByRole('button',{name:'Resume'}).click();
+  await focus.getByRole('button',{name:'Reset'}).click();
+  await focus.getByRole('button',{name:'Close'}).click();
   await page.getByRole('button',{name:/What time is it/}).click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save as Markdown'}).first().click()]);
   assert.match(download.suggestedFilename(),/\.md$/);

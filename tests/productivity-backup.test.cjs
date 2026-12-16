@@ -5,7 +5,7 @@ const backup=require('../site/kairoz-backup.js');
 const {createMonitor}=require('../backend/system-status.cjs');
 function storage(){
   const map=new Map();
-  return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
 }
 test('personal entries validate amounts and persist completion',()=>{
   const s=storage();
@@ -27,6 +27,16 @@ test('daily briefing summarizes local tasks and expenses by currency',()=>{
   const summary=productivity.dailySummary(s);
   assert.equal(summary.openTodos,1);assert.equal(summary.completedToday,1);assert.equal(summary.notes,1);
   assert.deepEqual(summary.openTasks,['Open task']);assert.deepEqual(summary.expenses,{USD:300,INR:1250});
+});
+test('focus sessions pause, resume and complete using the saved deadline',()=>{
+  const s=storage();
+  productivity.focusStart(s,{task:'Review',minutes:1},1000);
+  assert.equal(productivity.focusLoad(s,11000).remaining,50);
+  assert.equal(productivity.focusPause(s,11000).status,'paused');
+  assert.equal(productivity.focusResume(s,21000).endsAt,71000);
+  assert.equal(productivity.focusLoad(s,71000).status,'done');
+  assert.equal(productivity.focusReset(s).status,'idle');
+  assert.throws(()=>productivity.focusStart(s,{minutes:100}),/1 to 90 minutes/);
 });
 test('encrypted backup authenticates and restores only allowed data',async()=>{
   const s=storage(),target=storage();

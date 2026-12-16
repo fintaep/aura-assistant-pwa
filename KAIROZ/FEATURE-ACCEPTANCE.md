@@ -167,7 +167,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Smart notification filtering — Pending
 - [ ] Automatic reminders — Partial (site reminders run while the page is open and Android can schedule device reminders. Delivery varies by device permissions)
 - [ ] Daily productivity reports — Partial (Personal workspace creates an on demand daily summary and exports Markdown. Scheduled reports are pending)
-- [ ] Focus mode — Pending
+- [ ] Focus mode — Partial (Personal workspace provides a task timer with pause, resume and reset. The deadline persists locally and the timer runs while the page is open)
 - [ ] Meeting preparation — Pending
 ## 9. KAIROZ Memory
 

@@ -43,5 +43,32 @@
       openTasks:items.filter(item=>item.type==='todo'&&!item.done).slice(0,10).map(item=>item.text),
       notes:items.filter(item=>item.type==='note').length,expenses:totals};
   }
-  return {load,add,toggle,remove,dailySummary};
+  const focusKey='kairoz-focus-v1';
+  function focusLoad(storage,now=Date.now()) {
+    const idle={status:'idle',task:'',duration:1500,remaining:1500,endsAt:null};
+    try {
+      const state=JSON.parse(storage.getItem(focusKey)||'null');
+      if(!state||!['running','paused','done'].includes(state.status)||!Number.isInteger(state.duration)||state.duration<60||state.duration>5400||
+        !Number.isInteger(state.remaining)||state.remaining<0||state.remaining>state.duration||typeof state.task!=='string')return idle;
+      if(state.status==='running') {
+        if(!Number.isFinite(state.endsAt))return idle;
+        state.remaining=Math.max(0,Math.ceil((state.endsAt-now)/1000));
+        if(!state.remaining){state.status='done';state.endsAt=null;storage.setItem(focusKey,JSON.stringify(state));}
+      }
+      return state;
+    } catch{return idle;}
+  }
+  function focusStart(storage,{task='',minutes=25}={},now=Date.now()) {
+    if(!Number.isInteger(Number(minutes))||Number(minutes)<1||Number(minutes)>90||String(task).length>100)throw Error('Choose 1 to 90 minutes and a task under 100 characters.');
+    const duration=Number(minutes)*60,state={status:'running',task:String(task).trim(),duration,remaining:duration,endsAt:now+duration*1000};
+    storage.setItem(focusKey,JSON.stringify(state));return state;
+  }
+  function focusPause(storage,now=Date.now()) {
+    const state=focusLoad(storage,now);if(state.status==='running'){state.status='paused';state.endsAt=null;storage.setItem(focusKey,JSON.stringify(state));}return state;
+  }
+  function focusResume(storage,now=Date.now()) {
+    const state=focusLoad(storage,now);if(state.status==='paused'){state.status='running';state.endsAt=now+state.remaining*1000;storage.setItem(focusKey,JSON.stringify(state));}return state;
+  }
+  function focusReset(storage){storage.removeItem(focusKey);return focusLoad(storage);}
+  return {load,add,toggle,remove,dailySummary,focusLoad,focusStart,focusPause,focusResume,focusReset};
 });
