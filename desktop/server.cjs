@@ -130,6 +130,16 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       catch{return send(503,{error:'Hardware details unavailable'});}
     }
     if(req.method==='GET' && req.url==='/api/llama-runtime')return send(200,llama.info());
+    if(req.method==='POST' && req.url==='/api/llama-model'){
+      if(req.headers.origin!=='http://'+req.headers.host||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Same-origin JSON required'});
+      try{
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>1024)return send(413,{error:'Request too large'});chunks.push(chunk)}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        llama.select(body.name);
+        return send(200,llama.info());
+      }catch{return send(400,{error:'Model switch unavailable. Stop active requests and choose an installed GGUF file.'})}
+    }
     if(req.method==='GET' && req.url==='/api/ollama-runtime') {
       try {
         const response=await fetcher('http://127.0.0.1:11434/api/ps',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});

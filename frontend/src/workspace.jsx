@@ -226,6 +226,16 @@ function DeviceReadings() {
 
 function SystemMonitor() {
   const [gguf,setGguf]=useState(null);
+  const [switchError,setSwitchError]=useState('');
+  async function selectModel(name){
+    setSwitchError('');
+    try{
+      const response=await fetch('/api/llama-model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error);
+      setGguf(result);
+    }catch(error){setSwitchError(error.message)}
+  }
   const [snapshot,setSnapshot]=useState(null);
   const [processes,setProcesses]=useState(null),[processError,setProcessError]=useState('');
   const [hardware,setHardware]=useState(null),[hardwareError,setHardwareError]=useState(''),[hardwareBusy,setHardwareBusy]=useState(false);
@@ -283,6 +293,14 @@ function SystemMonitor() {
       {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
     </div>)}
     <DeviceReadings/>
+    {gguf?.models?.length>1&&<details><summary>Switch local GGUF</summary>
+      <p className="voice-note">Choose a model for this server session. The next reply loads it. Restarting uses the configured default.</p>
+      <select aria-label="Installed GGUF model" disabled={!!gguf.active||gguf.loading} value={gguf.model} onChange={e=>selectModel(e.target.value)}>
+        {gguf.models.map(name=><option key={name}>{name}</option>)}
+      </select>
+      {gguf.previous&&<button className="btn" disabled={!!gguf.active||gguf.loading} onClick={()=>selectModel(gguf.previous)}>Return to {gguf.previous}</button>}
+      {switchError&&<p role="alert">{switchError}</p>}
+    </details>}
     {gguf?.enabled&&<p className="voice-note" style={{overflowWrap:'anywhere'}}>llama.cpp · {gguf.model} · {gguf.device||'Default device'} · {gguf.loading?'Loading model':gguf.active?'Generating':gguf.loaded?'Loaded':'Ready to load'}</p>}
     <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
     <button className="btn" disabled={hardwareBusy} onClick={inspectHardware}>{hardwareBusy?'Detecting hardware…':'Detect hardware'}</button>

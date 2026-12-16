@@ -30,7 +30,8 @@ async function freePort(){
 }
 
 function createLlama(env){
-  const executable=env.KAIROZ_LLAMA_SERVER,model=env.KAIROZ_GGUF;
+  const executable=env.KAIROZ_LLAMA_SERVER;
+  let model=env.KAIROZ_GGUF,previous=null;
   const device=/^(Vulkan|CUDA)\d+$/.test(env.KAIROZ_LLAMA_DEVICE)?env.KAIROZ_LLAMA_DEVICE:null;
   const enabled=[executable,model].every(file=>typeof file==='string'&&path.isAbsolute(file)&&fs.existsSync(file));
   let child,starting,closed=false,idle,active=0,ready=false;
@@ -87,7 +88,21 @@ function createLlama(env){
       if(!active&&!closed)idle=setTimeout(stop,300000).unref();
     }
   }
-  return {enabled,chat,info:()=>({enabled,loading:!!child&&!ready,loaded:ready,model:enabled?path.basename(model):null,active,device}),
+  function models(){
+    if(!enabled)return [];
+    return fs.readdirSync(path.dirname(model),{withFileTypes:true})
+      .filter(entry=>entry.isFile()&&!entry.isSymbolicLink()&&entry.name.endsWith('.gguf'))
+      .map(entry=>entry.name).slice(0,40);
+  }
+  function select(name){
+    if(active||starting&&!ready)throw Error('Wait for the active request to finish.');
+    if(!enabled||typeof name!=='string'||path.basename(name)!==name||!models().includes(name))throw Error('Choose an available GGUF model.');
+    const target=path.join(path.dirname(model),name);
+    if(target===model)return;
+    stop();previous=model;model=target;
+  }
+  return {enabled,chat,select,info:()=>({enabled,loading:!!child&&!ready,loaded:ready,model:enabled?path.basename(model):null,
+    previous:previous?path.basename(previous):null,models:models(),active,device}),
     close(){closed=true;stop()}};
 }
 module.exports={createLlama};
