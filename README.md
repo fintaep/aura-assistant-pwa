@@ -1,7 +1,39 @@
-# Aura — Personal Assistant
+# KAIROZ AI
 
-Installable liquid-glass PWA for desktop and mobile. GitHub Actions deploys the contents of `site/` to GitHub Pages on each push to `main`.
+KAIROZ is a local first AI assistant with a mobile friendly web app and an optional Windows desktop backend. The desktop backend connects the interface to local Ollama, workspace tools and optional creative applications.
 
-## Install
+## Run on Windows
 
-Open the GitHub Pages URL from a browser. Choose **Install app** in Aura or in the browser menu. On iPhone/iPad, use Safari → Share → Add to Home Screen. Pages provides HTTPS. Reminders and voice preferences are stored locally on each device.
+1. Install Node.js 22 and [Ollama](https://ollama.com/download).
+2. Install a local Ollama model, for example `ollama pull llama3.2`.
+3. Double click [`desktop/Start-KAIROZ.cmd`](desktop/Start-KAIROZ.cmd).
+4. Open `http://127.0.0.1:3210` in a browser.
+
+The starter uses the repository folder as its workspace when `KAIROZ_WORKSPACE` is not set. To use another folder, set `$env:KAIROZ_WORKSPACE` in PowerShell before starting KAIROZ. Local chat requires Ollama listening at `127.0.0.1:11434`.
+
+## Optional desktop tools
+
+Install FFmpeg and make both `ffmpeg` and `ffprobe` available on `PATH` for video analysis, contact sheets and quality reports. Set `KAIROZ_FFMPEG` or `KAIROZ_FFPROBE` to a full executable path when they are elsewhere.
+
+Set these environment variables before starting the desktop server to enable the matching features.
+
+| Variable | Purpose |
+| --- | --- |
+| `KAIROZ_AFTERFX` | Full path to `AfterFX.exe` for running generated After Effects scripts |
+| `KAIROZ_BLENDER` | Full path to `blender.exe` for creating a Blender title project and render |
+| `KAIROZ_WHISPER` | Path to a local Whisper command for SRT caption generation |
+| `HOME_ASSISTANT_URL` | Home Assistant server origin, for example `http://homeassistant.local:8123` |
+| `HOME_ASSISTANT_TOKEN` | Home Assistant long lived access token |
+| `HOME_ASSISTANT_ENTITIES` | Comma separated allowed entity IDs, such as `light.desk,switch.lamp` |
+
+For device pairing on a trusted LAN, configure `KAIROZ_CONNECT=1`, `KAIROZ_CONNECT_HOST`, `KAIROZ_TLS_CERT`, and `KAIROZ_TLS_KEY`. Connect requires a certificate valid for the host name and listens on port 3211.
+
+## Build and check
+
+```powershell
+npm ci --prefix frontend
+npm run build --prefix frontend
+node --test tests/*.test.*
+```
+
+The build writes the compiled workspace bundle to `site/kairoz-workspace.js`. Development checks run from the `kairoz-development` branch. The feature acceptance tracker is [`KAIROZ/FEATURE-ACCEPTANCE.md`](KAIROZ/FEATURE-ACCEPTANCE.md).
