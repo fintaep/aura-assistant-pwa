@@ -50,6 +50,21 @@ try {
     assert.deepEqual(errors,[]);
     await page.close();
   }
+  const offlineContext=await browser.newContext();
+  const offlinePage=await offlineContext.newPage();
+  await offlinePage.goto('http://127.0.0.1:'+server.address().port);
+  await offlinePage.evaluate(async()=>{
+    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+  });
+  await offlineContext.setOffline(true);
+  await offlinePage.reload();
+  await offlinePage.getByLabel('Message KAIROZ').waitFor();
+  await offlinePage.getByLabel('Message KAIROZ').fill('What time is it?');
+  await offlinePage.getByRole('button',{name:'Send message'}).click();
+  await offlinePage.locator('.bubble.assistant').waitFor();
+  await offlineContext.close();
   console.log('Desktop and mobile browser smoke tests passed.');
 } finally {
   await browser?.close();
