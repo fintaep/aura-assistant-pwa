@@ -28,6 +28,20 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   const jsx=await studio.artifact(env,result.id,'jsx');
   assert.match(jsx.data.toString(),/addComp/);
   assert.match(jsx.data.toString(),/\\"quoted\\"/);
+  const py=await studio.artifact(env,result.id,'py');
+  assert.match(py.data.toString(),/bpy\.ops\.wm\.save_as_mainfile/);
+  assert.match(py.data.toString(),/A \\\"quoted\\\" title/);
+  await studio.launchBlender({...env,KAIROZ_BLENDER:'C:\\Blender\\blender.exe'},result.id,async(command,args,options)=>{
+    assert.equal(command,'C:\\Blender\\blender.exe');
+    assert.deepEqual(args.slice(0,2),['--background','--python']);
+    assert.equal(options.timeout,1200000);
+    const scriptPath=args[2],projectId=path.basename(scriptPath,'.py'),dir=path.dirname(scriptPath);
+    await fs.writeFile(path.join(dir,projectId+'.blend'),'blend-output');
+    await fs.writeFile(path.join(dir,projectId+'.png'),'render-output');
+    return {stdout:''};
+  });
+  assert.equal((await studio.artifact(env,result.id,'blend')).data.toString(),'blend-output');
+  assert.equal((await studio.artifact(env,result.id,'png')).data.toString(),'render-output');
   const xml=await studio.artifact(env,result.id,'xml');
   const timeline=xml.data.toString();
   assert.match(timeline,/<!DOCTYPE xmeml>/);

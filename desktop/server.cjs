@@ -41,7 +41,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if(req.method==='GET' && req.url==='/api/connect-info')
       return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
     if(req.method==='GET' && req.url==='/api/studio/status')
-      return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX,captions:!!env.KAIROZ_WHISPER});
+      return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX,blender:!!env.KAIROZ_BLENDER,captions:!!env.KAIROZ_WHISPER});
     if(req.method==='GET' && req.url.startsWith('/api/studio/assets')) {
       try {
         const params=new URL(req.url,'http://localhost').searchParams;
@@ -52,12 +52,12 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       try {
         const params=new URL(req.url,'http://localhost').searchParams,ext=params.get('ext');
         const {data}=await studio.artifact(env,params.get('id'),ext);
-        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':ext==='xml'?'application/xml; charset=utf-8':ext==='srt'?'application/x-subrip; charset=utf-8':ext==='json'?'application/json; charset=utf-8':'application/octet-stream',
+        res.writeHead(200,{'Content-Type':['jpg','png'].includes(ext)?'image/'+(ext==='jpg'?'jpeg':'png'):ext==='xml'?'application/xml; charset=utf-8':ext==='srt'?'application/x-subrip; charset=utf-8':ext==='json'?'application/json; charset=utf-8':'application/octet-stream',
           ...(['jsx','xml','srt','json'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
         return res.end(data);
       } catch{return send(404,{error:'Artifact unavailable'});}
     }
-    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions','/api/studio/inspect','/api/studio/color'].includes(req.url)) {
+    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/blender','/api/studio/captions','/api/studio/inspect','/api/studio/color'].includes(req.url)) {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
         return send(403,{error:'Same-origin JSON required'});
       try {
@@ -67,6 +67,10 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         if(req.url==='/api/studio/launch') {
           if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
           await studio.launch(env,body.id);return send(200,{launched:true});
+        }
+        if(req.url==='/api/studio/blender') {
+          if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
+          await studio.launchBlender(env,body.id);return send(200,{rendered:true});
         }
         if(req.url==='/api/studio/captions')return send(200,await studio.captions(env,body));
         if(req.url==='/api/studio/inspect')return send(200,await studio.inspect(env,body));

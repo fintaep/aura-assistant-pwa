@@ -113,7 +113,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Adobe Photoshop automation — Pending
 - [ ] Adobe Illustrator automation — Pending
 - [ ] DaVinci Resolve automation — Pending
-- [ ] Blender automation — Pending
+- [ ] Blender automation — Partial (backend/studio.cjs generates a 3D title scene script and can run a configured Blender executable to save a .blend file and render PNG. Blender app runtime is not verified here)
 - [ ] Reference video analysis — Partial (backend/studio.cjs probes video metadata, detects cuts in the first 120 seconds with FFmpeg and creates a contact sheet)
 - [ ] Reference-to-editable-project conversion — Partial (generates editable After Effects JSX and Premiere-compatible XML. Application imports are not verified)
 - [ ] Automatic video editing — Pending
@@ -123,7 +123,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Colour grading assistance — Partial (backend/studio.cjs measures one frame per second with FFmpeg and suggests exposure/saturation review. Suggestions are heuristic and do not modify footage)
 - [ ] Graphic design automation — Pending
 - [ ] Image and asset generation — Pending
-- [ ] 3D modelling assistance — Pending
+- [ ] 3D modelling assistance — Partial (backend/studio.cjs creates an editable 3D title, camera and light scene in Blender. Broader model generation is pending)
 - [ ] Personal editing style learning — Pending
 - [ ] Creative trend analysis — Pending
 - [ ] Creative director mode — Pending

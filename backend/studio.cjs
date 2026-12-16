@@ -110,6 +110,9 @@ function script(file,meta,title) {
 })();
 `;
 }
+function blenderScript(meta,title,blendPath,renderPath) {
+  return `import bpy\nimport math\nfrom mathutils import Vector\n\nscene = bpy.context.scene\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\n\ncurve = bpy.data.curves.new('KAIROZ editable title', type='FONT')\ncurve.body = ${JSON.stringify(title)}\ncurve.align_x = 'CENTER'\ncurve.extrude = 0.04\ncurve.bevel_depth = 0.012\ncurve.bevel_resolution = 3\ntitle = bpy.data.objects.new('KAIROZ editable title', curve)\nscene.collection.objects.link(title)\n\nmaterial = bpy.data.materials.new('KAIROZ cyan')\nmaterial.diffuse_color = (0.05, 0.75, 0.9, 1.0)\nmaterial.use_nodes = True\nshader = material.node_tree.nodes.get('Principled BSDF')\nshader.inputs['Base Color'].default_value = (0.02, 0.48, 0.7, 1.0)\nshader.inputs['Metallic'].default_value = 0.55\nshader.inputs['Roughness'].default_value = 0.24\ntitle.data.materials.append(material)\n\ncamera_data = bpy.data.cameras.new('KAIROZ Camera')\ncamera = bpy.data.objects.new('KAIROZ Camera', camera_data)\nscene.collection.objects.link(camera)\ncamera.location = (0, -7.5, 3.3)\ncamera.rotation_euler = (Vector((0, 0, 0.45)) - camera.location).to_track_quat('-Z', 'Y').to_euler()\ncamera_data.lens = 55\nscene.camera = camera\n\nlight_data = bpy.data.lights.new('KAIROZ Key Light', type='AREA')\nlight = bpy.data.objects.new('KAIROZ Key Light', light_data)\nscene.collection.objects.link(light)\nlight.location = (-3, -4, 5)\nlight_data.energy = 1100\nlight_data.shape = 'DISK'\nlight_data.size = 5\n\nworld = scene.world or bpy.data.worlds.new('KAIROZ World')\nscene.world = world\nworld.color = (0.035, 0.045, 0.08)\nscene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items else 'BLENDER_EEVEE'\nscene.render.resolution_x = 1280\nscene.render.resolution_y = 720\nscene.render.resolution_percentage = 100\nscene.render.image_settings.file_format = 'PNG'\nscene.render.filepath = ${JSON.stringify(renderPath)}\nscene.render.film_transparent = False\nscene.view_settings.view_transform = 'AgX'\nbpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(blendPath)})\nbpy.ops.render.render(write_still=True)\n`;
+}
 async function prepare(env,{relative,title},runner=run) {
   if(typeof title!=='string'||!title.trim()||title.length>100)throw Error('Enter a composition title.');
   const {file,dir}=await source(env,relative);
@@ -131,23 +134,25 @@ async function prepare(env,{relative,title},runner=run) {
     const times=[...(detection.stderr||'').matchAll(/pts_time:([\d.]+)/g)].map(m=>Number(m[1]));
     meta.cuts=[0,...new Set(times.filter(t=>t>0 && t<meta.duration))].sort((a,b)=>a-b).slice(0,100);
   } catch {}
-  const id=randomUUID(),jsx=path.join(dir,id+'.jsx'),sheet=path.join(dir,id+'.jpg');
+  const id=randomUUID(),jsx=path.join(dir,id+'.jsx'),sheet=path.join(dir,id+'.jpg'),blendScript=path.join(dir,id+'.py');
   const contents=script(file,meta,title.trim());
+  const blenderContents=blenderScript(meta,title.trim(),path.join(dir,id+'.blend'),path.join(dir,id+'.png'));
   await fs.writeFile(jsx,contents,{flag:'wx'});
+  await fs.writeFile(blendScript,blenderContents,{flag:'wx'});
   await fs.writeFile(path.join(dir,id+'.xml'),premiereXml(file,meta,title.trim()),{flag:'wx'});
   if(prepared.size>=100)prepared.delete(prepared.keys().next().value);
-  prepared.set(id,digest(contents));
+  prepared.set(id,{ae:digest(contents),blender:digest(blenderContents)});
   try {
     const interval=Math.max(1,meta.duration/12);
     await runner(ffmpeg,['-v','error','-nostdin','-protocol_whitelist','file,pipe','-i',file,'-vf',
       'fps=1/'+interval+',scale=320:-1,tile=4x3','-frames:v','1','-n',sheet],
       {timeout:120000,maxBuffer:1000000,windowsHide:true});
     if(!(await fs.stat(sheet)).size)throw Error('No contact sheet');
-  } catch {return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:null,warning:'Contact sheet unavailable.'};}
-  return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:'.kairoz/studio/'+id+'.jpg'};
+  } catch {return {id,meta,script:'.kairoz/studio/'+id+'.jsx',blender:'.kairoz/studio/'+id+'.py',timeline:'.kairoz/studio/'+id+'.xml',sheet:null,warning:'Contact sheet unavailable.'};}
+  return {id,meta,script:'.kairoz/studio/'+id+'.jsx',blender:'.kairoz/studio/'+id+'.py',timeline:'.kairoz/studio/'+id+'.xml',sheet:'.kairoz/studio/'+id+'.jpg'};
 }
 async function artifact(env,id,ext) {
-  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml','srt','json'].includes(ext))throw Error('Invalid artifact.');
+  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml','srt','json','py','blend','png'].includes(ext))throw Error('Invalid artifact.');
   const {state}=await workspace(env),dir=path.join(state,'studio');
   const stat=await fs.lstat(dir);
   if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
@@ -231,9 +236,21 @@ async function colorAssist(env,{id,relative},runner=run) {
 async function launch(env,id) {
   if(!env.KAIROZ_AFTERFX || path.basename(env.KAIROZ_AFTERFX).toLowerCase()!=='afterfx.exe')throw Error('After Effects is not configured.');
   const {file,data}=await artifact(env,id,'jsx');
-  if(!prepared.has(id)||prepared.get(id)!==digest(data))throw Error('Generate the script again before running it.');
+  if(!prepared.has(id)||prepared.get(id).ae!==digest(data))throw Error('Generate the script again before running it.');
   const child=spawn(env.KAIROZ_AFTERFX,['-r',file],{shell:false,windowsHide:true,detached:true,stdio:'ignore'});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
 }
-module.exports={prepare,artifact,assets,captions,inspect,colorAssist,launch,script,premiereXml};
+async function launchBlender(env,id,runner=run) {
+  if(!env.KAIROZ_BLENDER||path.basename(env.KAIROZ_BLENDER).toLowerCase()!==(process.platform==='win32'?'blender.exe':'blender'))
+    throw Error('Blender is not configured.');
+  const {file,data}=await artifact(env,id,'py');
+  if(!prepared.has(id)||prepared.get(id).blender!==digest(data))throw Error('Generate the script again before running it.');
+  await runner(env.KAIROZ_BLENDER,['--background','--python',file],{timeout:1200000,maxBuffer:4000000,windowsHide:true});
+  const {state}=await workspace(env);
+  for(const ext of ['blend','png']) {
+    const output=path.join(state,'studio',id+'.'+ext),info=await fs.lstat(output);
+    if(!info.isFile()||info.isSymbolicLink()||!info.size)throw Error('Blender did not create the expected '+ext+' output.');
+  }
+}
+module.exports={prepare,artifact,assets,captions,inspect,colorAssist,launch,launchBlender,script,blenderScript,premiereXml};
