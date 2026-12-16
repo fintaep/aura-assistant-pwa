@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+const studio=require('../backend/studio.cjs');
+test('studio creates a bounded editable script and contact sheet',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'kairoz-studio-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  await fs.writeFile(path.join(root,'reference.mp4'),'test');
+  const runner=async(command,args)=>{
+    if(command==='ffprobe')return {stdout:JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'24/1'}],format:{duration:'5'}})};
+    if(args.some(a=>a.includes('showinfo')))return {stderr:'pts_time:2.5'};
+    await fs.writeFile(args.at(-1),'sheet');return {stdout:''};
+  };
+  const env={KAIROZ_WORKSPACE:root};
+  const result=await studio.prepare(env,{relative:'reference.mp4',title:'A "quoted" title'},runner);
+  assert.equal(result.meta.fps,24);
+  assert.deepEqual(result.meta.cuts,[0,2.5]);
+  assert.ok(result.sheet);
+  const jsx=await studio.artifact(env,result.id,'jsx');
+  assert.match(jsx.data.toString(),/addComp/);
+  assert.match(jsx.data.toString(),/\\"quoted\\"/);
+  const xml=await studio.artifact(env,result.id,'xml');
+  const timeline=xml.data.toString();
+  assert.match(timeline,/<!DOCTYPE xmeml>/);
+  assert.match(timeline,/<name>A &quot;quoted&quot; title<\/name>/);
+  assert.match(timeline,/<clipitem id="clip-1">[\s\S]*?<start>0<\/start><end>60<\/end><in>0<\/in><out>60<\/out>/);
+  assert.match(timeline,/<clipitem id="clip-2">[\s\S]*?<start>60<\/start><end>120<\/end><in>60<\/in><out>120<\/out>/);
+  assert.match(timeline,/file:\/\/\/.*reference\.mp4/);
+  await assert.rejects(studio.prepare(env,{relative:'../outside.mp4',title:'Test'},runner));
+  await assert.rejects(studio.artifact(env,'../../x','jsx'));
+});

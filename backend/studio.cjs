@@ -1,0 +1,131 @@
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {execFile,spawn}=require('node:child_process');
+const {promisify}=require('node:util');
+const {randomUUID}=require('node:crypto');
+const {createHash}=require('node:crypto');
+const {pathToFileURL}=require('node:url');
+const {workspace}=require('./missions.cjs');
+const run=promisify(execFile);
+const videoExt=new Set(['.mp4','.mov','.m4v','.avi','.mkv','.webm']);
+const prepared=new Map();
+const digest=data=>createHash('sha256').update(data).digest('hex');
+async function source(env,relative) {
+  if(typeof relative!=='string'||!relative||path.isAbsolute(relative)||relative.length>500) throw Error('Use a workspace-relative video path.');
+  const {root,state}=await workspace(env);
+  const file=await fs.realpath(path.resolve(root,relative));
+  const rel=path.relative(root,file);
+  if(!rel||rel.startsWith('..')||path.isAbsolute(rel)||!videoExt.has(path.extname(file).toLowerCase()))
+    throw Error('Video must be inside the workspace.');
+  if(!(await fs.stat(file)).isFile())throw Error('Video file not found.');
+  const dir=path.join(state,'studio');
+  await fs.mkdir(dir,{recursive:true});
+  const stat=await fs.lstat(dir);
+  if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
+  return {file,dir};
+}
+function fps(value) {
+  const [a,b='1']=String(value||'0').split('/').map(Number);
+  return b?a/b:0;
+}
+function literal(value) {return JSON.stringify(String(value)).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
+function escapeXml(value) {
+  return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function premiereXml(file,meta,title) {
+  const base=Math.round(meta.fps),ntsc=Math.abs(meta.fps-base*1000/1001)<0.015 && Math.abs(meta.fps-base)>0.01;
+  const rate='<rate><timebase>'+base+'</timebase><ntsc>'+(ntsc?'TRUE':'FALSE')+'</ntsc></rate>';
+  const actual=ntsc?base*1000/1001:base,frames=Math.max(1,Math.round(meta.duration*actual));
+  const cuts=[...new Set((meta.cuts||[0]).map(t=>Math.max(0,Math.min(frames-1,Math.round(t*actual)))))].sort((a,b)=>a-b);
+  const media='<file id="file-1"><name>'+escapeXml(path.basename(file))+'</name><pathurl>'+escapeXml(pathToFileURL(file).href)+'</pathurl>'+
+    rate+'<duration>'+frames+'</duration><media><video><samplecharacteristics>'+rate+
+    '<width>'+meta.width+'</width><height>'+meta.height+'</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></video></media></file>';
+  const clips=cuts.map((start,i)=>{
+    const end=cuts[i+1]??frames;
+    return '<clipitem id="clip-'+(i+1)+'"><name>Shot '+(i+1)+'</name><duration>'+(end-start)+'</duration>'+rate+
+      '<start>'+start+'</start><end>'+end+'</end><in>'+start+'</in><out>'+end+'</out>'+
+      (i===0?media:'<file id="file-1"/>')+'</clipitem>';
+  }).join('');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="5"><sequence id="sequence-1"><name>'+
+    escapeXml(title)+'</name><duration>'+frames+'</duration>'+rate+'<media><video><format><samplecharacteristics>'+
+    rate+'<width>'+meta.width+'</width><height>'+meta.height+'</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio>'+
+    '</samplecharacteristics></format><track>'+clips+'</track></video></media></sequence></xmeml>';
+}
+function script(file,meta,title) {
+  return `// KAIROZ editable composition. Run in After Effects.
+(function () {
+  if (!app.project) app.newProject();
+  app.beginUndoGroup("KAIROZ reference composition");
+  try {
+    var footage = app.project.importFile(new ImportOptions(new File(${literal(file)})));
+    var comp = app.project.items.addComp(${literal(title)}, ${meta.width}, ${meta.height}, 1, ${meta.duration}, ${meta.fps});
+    var cuts = ${JSON.stringify(meta.cuts||[0])};
+    for (var i = cuts.length - 1; i >= 0; i--) {
+      var layer = comp.layers.add(footage);
+      layer.name = "Shot " + (i + 1);
+      layer.startTime = 0;
+      layer.inPoint = cuts[i];
+      layer.outPoint = i + 1 < cuts.length ? cuts[i + 1] : ${meta.duration};
+    }
+    var label = comp.layers.addText(${literal(title)});
+    label.name = "KAIROZ editable title";
+    label.property("ADBE Transform Group").property("ADBE Position").setValue([${Math.round(meta.width/2)}, ${Math.round(meta.height*0.9)}]);
+    comp.openInViewer();
+  } finally { app.endUndoGroup(); }
+})();
+`;
+}
+async function prepare(env,{relative,title},runner=run) {
+  if(typeof title!=='string'||!title.trim()||title.length>100)throw Error('Enter a composition title.');
+  const {file,dir}=await source(env,relative);
+  const probe=env.KAIROZ_FFPROBE||'ffprobe';
+  const {stdout}=await runner(probe,['-v','error','-protocol_whitelist','file,pipe','-show_streams','-show_format','-of','json',file],
+    {timeout:30000,maxBuffer:2000000,windowsHide:true});
+  const data=JSON.parse(stdout),video=data.streams?.find(s=>s.codec_type==='video');
+  const meta={width:Number(video?.width),height:Number(video?.height),fps:fps(video?.avg_frame_rate),
+    duration:Number(data.format?.duration||video?.duration)};
+  if(!Number.isInteger(meta.width)||!Number.isInteger(meta.height)||meta.width<4||meta.height<4||
+    meta.width>30000||meta.height>30000||!Number.isFinite(meta.fps)||meta.fps<1||meta.fps>99||
+    !Number.isFinite(meta.duration)||meta.duration<=0||meta.duration>10800)throw Error('Unsupported video dimensions, duration or frame rate.');
+  const ffmpeg=env.KAIROZ_FFMPEG||'ffmpeg';
+  meta.cuts=[0];
+  try {
+    const detection=await runner(ffmpeg,['-v','info','-nostdin','-protocol_whitelist','file,pipe','-t','120','-i',file,
+      '-vf',"select='gt(scene,0.35)',showinfo",'-an','-f','null','-'],
+      {timeout:120000,maxBuffer:4000000,windowsHide:true});
+    const times=[...(detection.stderr||'').matchAll(/pts_time:([\d.]+)/g)].map(m=>Number(m[1]));
+    meta.cuts=[0,...new Set(times.filter(t=>t>0 && t<meta.duration))].sort((a,b)=>a-b).slice(0,100);
+  } catch {}
+  const id=randomUUID(),jsx=path.join(dir,id+'.jsx'),sheet=path.join(dir,id+'.jpg');
+  const contents=script(file,meta,title.trim());
+  await fs.writeFile(jsx,contents,{flag:'wx'});
+  await fs.writeFile(path.join(dir,id+'.xml'),premiereXml(file,meta,title.trim()),{flag:'wx'});
+  if(prepared.size>=100)prepared.delete(prepared.keys().next().value);
+  prepared.set(id,digest(contents));
+  try {
+    const interval=Math.max(1,meta.duration/12);
+    await runner(ffmpeg,['-v','error','-nostdin','-protocol_whitelist','file,pipe','-i',file,'-vf',
+      'fps=1/'+interval+',scale=320:-1,tile=4x3','-frames:v','1','-n',sheet],
+      {timeout:120000,maxBuffer:1000000,windowsHide:true});
+    if(!(await fs.stat(sheet)).size)throw Error('No contact sheet');
+  } catch {return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:null,warning:'Contact sheet unavailable.'};}
+  return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:'.kairoz/studio/'+id+'.jpg'};
+}
+async function artifact(env,id,ext) {
+  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml'].includes(ext))throw Error('Invalid artifact.');
+  const {state}=await workspace(env),dir=path.join(state,'studio');
+  const stat=await fs.lstat(dir);
+  if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
+  const file=path.join(dir,id+'.'+ext),info=await fs.lstat(file);
+  if(!info.isFile()||info.isSymbolicLink()||info.size>10000000)throw Error('Invalid artifact.');
+  return {file,data:await fs.readFile(file)};
+}
+async function launch(env,id) {
+  if(!env.KAIROZ_AFTERFX || path.basename(env.KAIROZ_AFTERFX).toLowerCase()!=='afterfx.exe')throw Error('After Effects is not configured.');
+  const {file,data}=await artifact(env,id,'jsx');
+  if(!prepared.has(id)||prepared.get(id)!==digest(data))throw Error('Generate the script again before running it.');
+  const child=spawn(env.KAIROZ_AFTERFX,['-r',file],{shell:false,windowsHide:true,detached:true,stdio:'ignore'});
+  await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
+  child.unref();
+}
+module.exports={prepare,artifact,launch,script,premiereXml};

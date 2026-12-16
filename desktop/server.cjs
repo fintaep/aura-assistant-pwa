@@ -7,6 +7,7 @@ const {createMonitor,processes}=require('../backend/system-status.cjs');
 const scheduler=require('../backend/scheduler.cjs');
 const home=require('../backend/home-assistant.cjs');
 const connect=require('../backend/connect.cjs');
+const studio=require('../backend/studio.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -39,6 +40,31 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, {error:'Cross-site request denied'});
     if(req.method==='GET' && req.url==='/api/connect-info')
       return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
+    if(req.method==='GET' && req.url==='/api/studio/status')
+      return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX});
+    if(req.method==='GET' && req.url.startsWith('/api/studio/artifact?')) {
+      try {
+        const params=new URL(req.url,'http://localhost').searchParams,ext=params.get('ext');
+        const {data}=await studio.artifact(env,params.get('id'),ext);
+        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':'application/octet-stream',
+          ...(['jsx','xml'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+        return res.end(data);
+      } catch{return send(404,{error:'Artifact unavailable'});}
+    }
+    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch'].includes(req.url)) {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(req.url==='/api/studio/launch') {
+          if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
+          await studio.launch(env,body.id);return send(200,{launched:true});
+        }
+        return send(200,await studio.prepare(env,{relative:body.relative,title:body.title}));
+      } catch{return send(400,{error:'Studio operation failed. Check the workspace video and tool configuration.'});}
+    }
     if(req.method==='GET' && req.url==='/api/connect-inbox') {
       if(!connectService)return send(200,{items:[]});
       try{return send(200,{items:await connect.listInbox(env)});}

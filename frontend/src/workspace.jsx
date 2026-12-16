@@ -328,6 +328,49 @@ function VisionPanel() {
   </section>;
 }
 
+function StudioPanel() {
+  const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
+  const [status,setStatus]=useState(null),[relative,setRelative]=useState(''),[title,setTitle]=useState('Reference composition');
+  const [result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  useEffect(()=>{if(desktop)fetch('/api/studio/status').then(r=>r.json()).then(setStatus).catch(()=>{});},[desktop]);
+  async function request(route,body) {
+    const response=await fetch('/api/studio/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await response.json();if(!response.ok)throw Error(data.error||'Studio operation failed.');return data;
+  }
+  async function prepare(event) {
+    event.preventDefault();setBusy(true);setMessage('');setResult(null);
+    try {setResult(await request('prepare',{relative,title}));}
+    catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
+  }
+  async function launch() {
+    if(!confirm('Run this generated script in After Effects? It adds a composition to the active project.'))return;
+    try{await request('launch',{id:result.id,confirmed:true});setMessage('Script sent to After Effects. Check the application for results.');}
+    catch(e){setMessage(e.message);}
+  }
+  if(!desktop||!status?.enabled)return null;
+  const url=ext=>'/api/studio/artifact?'+new URLSearchParams({id:result.id,ext});
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">KAIROZ Studio</div><span className="soon">DESKTOP</span></div>
+    <p className="voice-note">Analyze a workspace video and generate an editable After Effects composition script.</p>
+    <form onSubmit={prepare}>
+      <label>Workspace video path<input required value={relative} onChange={e=>setRelative(e.target.value)} placeholder="assets/reference.mp4"/></label>
+      <label>Composition title<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+      <button className="btn" disabled={busy}>{busy?'Analyzing…':'Analyze and generate'}</button>
+    </form>
+    {result && <div>
+      <p>{result.meta.width} × {result.meta.height} · {result.meta.fps.toFixed(2)} fps · {result.meta.duration.toFixed(1)} s</p>
+      <p className="voice-note">{result.meta.cuts.length} editable shot layers. Scene detection covers the first 120 seconds.</p>
+      {result.sheet && <img src={url('jpg')} alt="Video contact sheet" style={{width:'100%',borderRadius:8}}/>}
+      {result.timeline && <p><a className="small-link" href={url('xml')} download="kairoz-reference-timeline.xml">Download Premiere-compatible editable timeline</a></p>}
+      {result.warning && <p>{result.warning}</p>}
+      <a className="small-link" href={url('jsx')} download="kairoz-composition.jsx">Download AE script</a>
+      {status.afterEffects && <button className="btn" onClick={launch}>Run in After Effects</button>}
+    </div>}
+    {message && <p role="status">{message}</p>}
+  </section>;
+}
+
 function ProductivityPanel() {
   const api=window.KairozProductivity;
   const [items,setItems]=useState(()=>api.load(localStorage));
@@ -518,7 +561,7 @@ function SettingsModal() {
 
 flushSync(()=>{
   const root = document.getElementById('kairozWorkspace');
-  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><ConnectPanel/><HomePanel/><VisionPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
+  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><ConnectPanel/><HomePanel/><VisionPanel/><StudioPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
   const composer = document.getElementById('chatComposer');
   const log = document.getElementById('chatlog');
   const modals = document.getElementById('kairozModals');

@@ -108,14 +108,14 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Undo and rollback support — Pending
 ## 6. KAIROZ Studio – Creative Automation
 
-- [ ] Adobe After Effects automation — Pending
-- [ ] Adobe Premiere Pro automation — Pending
+- [ ] Adobe After Effects automation — Partial (backend/studio.cjs generates an editable JSX composition script and can launch a configured AfterFX executable. Runtime behavior is not verified in an installed After Effects app)
+- [ ] Adobe Premiere Pro automation — Partial (backend/studio.cjs exports an FCP XML timeline. Import in Premiere Pro is not verified)
 - [ ] Adobe Photoshop automation — Pending
 - [ ] Adobe Illustrator automation — Pending
 - [ ] DaVinci Resolve automation — Pending
 - [ ] Blender automation — Pending
-- [ ] Reference video analysis — Pending
-- [ ] Reference-to-editable-project conversion — Pending
+- [ ] Reference video analysis — Partial (backend/studio.cjs probes video metadata, detects cuts in the first 120 seconds with FFmpeg and creates a contact sheet)
+- [ ] Reference-to-editable-project conversion — Partial (generates editable After Effects JSX and Premiere-compatible XML. Application imports are not verified)
 - [ ] Automatic video editing — Pending
 - [ ] Motion graphics creation — Pending
 - [ ] Keyframe and expression generation — Pending
