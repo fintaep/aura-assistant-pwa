@@ -54,12 +54,18 @@ Use a model ID available to your account. Cloud usage may incur charges. Keys st
 
 1. Install Ollama on the computer and download a model, for example `ollama pull llama3.2`.
 2. Start Ollama with `ollama serve` if it is not already running.
-3. Install Node.js 18 or newer and double-click `desktop/Start-KAIROZ.cmd`.
+3. Install Node.js 22 or newer and double-click `desktop/Start-KAIROZ.cmd`.
 4. Open `http://127.0.0.1:3210`, choose the installed model in Settings and ask a question. Keep the command window open while using KAIROZ.
 
-The desktop server forwards chat to the local Ollama API. It listens on loopback only and checks request origins. No Ollama CORS configuration is needed for this mode.
+The desktop server supports local Ollama and a managed llama.cpp GGUF runtime. The launcher detects a runtime installed in the sibling `KAIROZ-Runtime` directory; explicit `KAIROZ_LLAMA_SERVER`, `KAIROZ_GGUF` and optional `KAIROZ_LLAMA_DEVICE` values override detection. It listens on loopback only and checks request origins. No Ollama CORS configuration is needed for this mode.
 
-The adapter contacts 127.0.0.1 on the device running the browser. Android and iOS require a separate on-device runtime or authenticated LAN service, which is not implemented here. The hosted Android WebView currently loads the production site, so development changes require a test deployment before they appear there.
+The adapter contacts 127.0.0.1 on the device running the browser. Mobile local inference is not implemented. Optional HTTPS Connect supports paired LAN access, including desktop GGUF questions when enabled. Physical phone pairing remains unverified. Development Android APKs bundle the current interface; the public website remains a separate release.
+
+## Local skills
+
+With `KAIROZ_WORKSPACE` configured, the desktop Local skills panel imports or creates a Markdown workflow, previews its instructions, and runs a task through the local agent team. Each skill is saved at `.kairoz/skills/<name>/SKILL.md` inside that workspace. Names use lowercase letters, numbers and hyphens. Files are limited to 16 KB and the inventory to 50 skills. Existing names cannot be overwritten through this panel.
+
+Skills are used only after explicit selection for that task. They guide text responses and do not execute scripts, follow linked resources, or grant tool permissions. Agent output still depends on the installed model. Skills are unencrypted local files. Automated tests cover import, path boundaries, duplicate protection and propagation to all four local roles; browser smoke covers the save/select/run flow.
 
 ## Privacy and memory
 
@@ -69,7 +75,7 @@ Enable local memory in Settings and type `remember <fact>` to save an explicit f
 
 ## Verification
 
-Run `node --test tests/*.test.*` with Node.js 18 or newer. Tests use mocked providers. The development workflow runs tests and builds a debug APK as a GitHub Actions artifact when triggered.
+Run `node --test tests/*.test.*` with Node.js 22 or newer. Provider tests use mocked responses; selected filesystem, HTTPS and FFmpeg tests use real local resources. The development workflow runs tests, browser smoke checks and builds a debug APK as a GitHub Actions artifact.
 
 The sidebar supports local mission checklists and importing text, Markdown, CSV and JSON documents. Chat retrieves matching excerpts using keyword matching. Documents and missions are stored unencrypted in browser storage. Cloud fallback can transmit matching excerpts when enabled.
 

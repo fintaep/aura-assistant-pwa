@@ -396,6 +396,71 @@ function HomePanel() {
   </section>;
 }
 
+function SkillsPanel() {
+  const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
+  const [enabled,setEnabled]=useState(false),[items,setItems]=useState([]),[id,setId]=useState('');
+  const [preview,setPreview]=useState(''),[name,setName]=useState(''),[content,setContent]=useState('');
+  const [question,setQuestion]=useState(''),[result,setResult]=useState(''),[busy,setBusy]=useState(false);
+  const request=useRef(null);
+  async function refresh(){
+    const r=await fetch('/api/skills'),data=await r.json();
+    if(!r.ok)throw Error(data.error);
+    setEnabled(data.enabled);setItems(data.skills);
+  }
+  useEffect(()=>{if(desktop)refresh().catch(()=>{});return ()=>request.current?.abort()},[desktop]);
+  useEffect(()=>{
+    setPreview('');
+    if(!id)return;
+    const controller=new AbortController();
+    fetch('/api/skills?id='+encodeURIComponent(id),{signal:controller.signal}).then(async r=>{
+      const data=await r.json();if(!r.ok)throw Error(data.error);setPreview(data.content);
+    }).catch(e=>{if(e.name!=='AbortError')setResult(e.message)});
+    return ()=>controller.abort();
+  },[id]);
+  async function save(event){
+    event.preventDefault();setBusy(true);setResult('');
+    try{
+      const r=await fetch('/api/skills',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:name,content})});
+      const data=await r.json();if(!r.ok)throw Error(data.error);
+      await refresh();setId(data.id);setName('');setContent('');setResult('Skill saved.');
+    }catch(e){setResult(e.message)}finally{setBusy(false)}
+  }
+  async function run(event){
+    event.preventDefault();const controller=new AbortController();request.current=controller;
+    setBusy(true);setResult('Local agents are preparing your workflow response…');
+    try{
+      const r=await fetch('/api/agents/run',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+        body:JSON.stringify({question,skill:id,model:window.KairozCore.settings(localStorage).model})});
+      const data=await r.json();if(!r.ok)throw Error(data.error);
+      setResult(data.answer);
+    }catch(e){setResult(e.name==='AbortError'?'Stopped.':e.message)}finally{request.current=null;setBusy(false)}
+  }
+  if(!enabled)return null;
+  return <section className="card">
+    <div className="cardhead"><div className="cardtitle">Local skills</div><button className="small-link" disabled={busy} onClick={()=>refresh().catch(e=>setResult(e.message))}>Refresh skills</button></div>
+    <p className="voice-note">Save your workflow instructions as SKILL.md, then use them with local agents. Skills guide text responses; they do not run scripts or control apps.</p>
+    <label>Saved skill<select aria-label="Saved skill" value={id} disabled={busy} onChange={e=>{setId(e.target.value);setResult('')}}>
+      <option value="">Choose a skill</option>{items.map(item=><option key={item.id}>{item.id}</option>)}
+    </select></label>
+    {preview&&<><details><summary>Preview skill instructions</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</pre></details>
+      <form onSubmit={run}><label>Task for this skill<textarea required maxLength={2400} value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} style={{width:'100%'}}/></label>
+        <button className="btn" disabled={busy}>Run skill with local agents</button>
+        {busy&&request.current&&<button type="button" className="small-link" onClick={()=>request.current.abort()}>Stop skill</button>}
+      </form></>}
+    <details><summary>Add a skill</summary><form onSubmit={save}>
+      <label>Skill name<input required pattern="[a-z0-9][a-z0-9-]{0,59}" maxLength={60} value={name} disabled={busy} placeholder="study-helper" onChange={e=>setName(e.target.value)}/></label>
+      <label>Import SKILL.md<input type="file" accept=".md,text/markdown,text/plain" disabled={busy} onChange={async e=>{
+        const file=e.target.files?.[0];if(!file)return;
+        if(file.size>16000){setResult('Choose a SKILL.md under 16 KB.');return}
+        try{setContent(await file.text())}catch{setResult('Could not read this file.')}
+      }}/></label>
+      <label>Workflow instructions<textarea required maxLength={16000} rows={5} value={content} disabled={busy} onChange={e=>setContent(e.target.value)} style={{width:'100%'}}/></label>
+      <button className="btn" disabled={busy}>Save new skill</button>
+    </form></details>
+    {result&&<pre role="status" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{result}</pre>}
+  </section>;
+}
+
 function McpPanel() {
   const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
   const [enabled,setEnabled]=useState(false),[tools,setTools]=useState([]),[name,setName]=useState('');
@@ -1016,7 +1081,7 @@ function SettingsModal() {
 
 flushSync(()=>{
   const root = document.getElementById('kairozWorkspace');
-  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><McpPanel/><ConnectPanel/><HomePanel/><VisionPanel/><StudioPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
+  if (root) createRoot(root).render(<div style={{display:'contents'}}><SystemMonitor/><SkillsPanel/><McpPanel/><ConnectPanel/><HomePanel/><VisionPanel/><StudioPanel/><DocumentsPanel/><WorkspaceSearch/><MissionPanel/><ProductivityPanel/></div>);
   const composer = document.getElementById('chatComposer');
   const log = document.getElementById('chatlog');
   const modals = document.getElementById('kairozModals');

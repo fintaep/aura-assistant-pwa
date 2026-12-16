@@ -99,7 +99,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Background task execution — Partial (backend/scheduler.cjs; scheduled searches while server runs)
 - [ ] Scheduled automation — Partial (backend/scheduler.cjs; scheduled workspace searches while server runs)
 - [ ] MCP integration — Partial (desktop local stdio client lists configured server tools and runs explicitly allowed tools after confirmation. Remote transports and agent orchestration remain pending)
-- [ ] Custom SKILL.md support — Pending
+- [ ] Custom SKILL.md support — Partial (desktop imports, previews and saves bounded Markdown skills in the configured workspace, then applies a selected skill to local planner, solver, reviewer and supervisor responses. Referenced scripts, resource resolution and tool execution are not supported)
 - [ ] Automatic skill creation — Pending
 - [ ] Workflow recording — Pending
 - [ ] Workflow cloning — Pending

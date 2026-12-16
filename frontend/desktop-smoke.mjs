@@ -9,8 +9,8 @@ const require=createRequire(import.meta.url);
 const {createServer}=require('../desktop/server.cjs');
 const root=await fs.mkdtemp(path.join(os.tmpdir(),'kairoz-browser-'));
 await fs.writeFile(path.join(root,'notes.md'),'KAIROZ test project');
-const server=createServer({env:{KAIROZ_WORKSPACE:root},fetcher:async()=>({
-  ok:true,json:async()=>({message:{content:'A test image.'}})
+const server=createServer({env:{KAIROZ_WORKSPACE:root},fetcher:async url=>({
+  ok:true,json:async()=>url.endsWith('/api/tags')?{models:[{name:'llama3.2:3b'}]}:{message:{content:'A test image.'}}
 })});
 let browser;
 try {
@@ -22,6 +22,15 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:3210');
   await page.getByText('System monitor',{exact:true}).waitFor();
+  await page.getByText('Add a skill',{exact:true}).click();
+  await page.getByLabel('Skill name',{exact:true}).fill('study-helper');
+  await page.getByLabel('Workflow instructions',{exact:true}).fill('Build a short study plan.');
+  await page.getByRole('button',{name:'Save new skill'}).click();
+  await page.getByText('Skill saved.',{exact:true}).waitFor();
+  await page.getByLabel('Task for this skill',{exact:true}).fill('Plan tomorrow.');
+  await page.getByRole('button',{name:'Run skill with local agents'}).click();
+  await page.getByText('A test image.',{exact:true}).waitFor();
+  await page.getByLabel('Saved skill',{exact:true}).selectOption('');
   await page.getByLabel('Search phrase').fill('KAIROZ');
   await page.getByRole('button',{name:'Run search and save report'}).click();
   await page.getByText('notes.md:1').waitFor();

@@ -14,6 +14,7 @@ const mcp=require('../backend/mcp.cjs');
 const {telemetry}=require('../backend/telemetry.cjs');
 const semantic=require('../backend/semantic.cjs');
 const {createLlama}=require('../backend/llama.cjs');
+const skills=require('../backend/skills.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -45,6 +46,23 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Invalid host'});
     if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, {error:'Invalid origin'});
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, {error:'Cross-site request denied'});
+    if(req.method==='GET'&&(req.url==='/api/skills'||req.url.startsWith('/api/skills?'))){
+      if(!env.KAIROZ_WORKSPACE)return send(200,{enabled:false,skills:[]});
+      try{
+        const id=new URL(req.url,'http://localhost').searchParams.get('id');
+        return send(200,id?await skills.read(env,id):{enabled:true,skills:await skills.list(env)});
+      }catch{return send(400,{error:'Skill unavailable. Check the configured workspace.'})}
+    }
+    if(req.method==='POST'&&req.url==='/api/skills'){
+      if(req.headers.origin!=='http://'+req.headers.host||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try{
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>24000)return send(413,{error:'Skill too large'});chunks.push(chunk)}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        return send(201,await skills.create(env,body.id,body.content));
+      }catch{return send(400,{error:'Could not save skill. Use a new lowercase name and a SKILL.md under 16 KB.'})}
+    }
     if(req.method==='GET' && req.url==='/api/mcp/status') {
       try{return send(200,{configured:!!mcp.config(env)});}catch{return send(200,{configured:false});}
     }
@@ -285,7 +303,8 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         const controller=new AbortController();
         res.once('close',()=>controller.abort());
-        return send(200,await agents.execute({question:body.question,fetcher,llama,preferred:body.model,signal:controller.signal}));
+        const skill=body.skill?await skills.read(env,body.skill):undefined;
+        return send(200,await agents.execute({question:body.question,fetcher,llama,preferred:body.model,signal:controller.signal,skill}));
       } catch(error){return send(502,{error:error.message==='Enter a task under 2,400 characters.'?error.message:'Local agent team unavailable. Check Ollama and its installed models.'});}
     }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {

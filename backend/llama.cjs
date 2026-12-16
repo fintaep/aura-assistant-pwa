@@ -29,7 +29,18 @@ async function freePort(){
   });
 }
 
-function createLlama(env){
+function waitForModel(promise,signal){
+  if(!signal)return promise;
+  signal.throwIfAborted();
+  return new Promise((resolve,reject)=>{
+    const abort=()=>{cleanup();reject(signal.reason)};
+    const cleanup=()=>signal.removeEventListener('abort',abort);
+    signal.addEventListener('abort',abort,{once:true});
+    promise.then(value=>{cleanup();resolve(value)},error=>{cleanup();reject(error)});
+  });
+}
+
+function createLlama(env,{spawnProcess=spawn,request=fetch,poll=delay,allocatePort=freePort}={}){
   const executable=env.KAIROZ_LLAMA_SERVER;
   let model=env.KAIROZ_GGUF,previous=null;
   const device=/^(Vulkan|CUDA)\d+$/.test(env.KAIROZ_LLAMA_DEVICE)?env.KAIROZ_LLAMA_DEVICE:null;
@@ -38,10 +49,10 @@ function createLlama(env){
   const stop=()=>{clearTimeout(idle);child?.kill();child=null;starting=null;ready=false};
   async function start(){
     if(!enabled||closed)throw Error('Local GGUF unavailable');
-    const port=await freePort(),key=randomBytes(32).toString('hex');
+    const port=await allocatePort(),key=randomBytes(32).toString('hex');
     if(closed)throw Error('Server closed');
     const url='http://127.0.0.1:'+port;
-    const proc=spawn(executable,['--model',model,'--host','127.0.0.1','--port',String(port),
+    const proc=spawnProcess(executable,['--model',model,'--host','127.0.0.1','--port',String(port),
       '--alias','kairoz-local','--no-webui','--parallel','1','--ctx-size','8192','--no-warmup','--reasoning','off',
       ...(device?['--device',device,'--gpu-layers','all']:[])],
       {windowsHide:true,shell:false,stdio:'ignore',env:{PATH:env.PATH,SystemRoot:env.SystemRoot,
@@ -52,9 +63,9 @@ function createLlama(env){
     const headers={Authorization:'Bearer '+key,'Content-Type':'application/json'};
     const deadline=Date.now()+90000;
     while(Date.now()<deadline&&child===proc){
-      await delay(250);
+      await poll(250);
       try{
-        const response=await fetch(url+'/v1/models',{headers,redirect:'error',signal:AbortSignal.timeout(1000)});
+        const response=await request(url+'/v1/models',{headers,redirect:'error',signal:AbortSignal.timeout(1000)});
         if(response.ok&&(await response.json()).data?.some(m=>m.id==='kairoz-local')){
           ready=true;
           return {url,headers};
@@ -70,11 +81,11 @@ function createLlama(env){
     clearTimeout(idle);active++;
     try{
       starting??=start().catch(error=>{starting=null;throw error});
-      const {url,headers}=await starting;
+      const {url,headers}=await waitForModel(starting,cancel);
       const timeout=AbortSignal.timeout(90000);
       const signal=cancel?AbortSignal.any([timeout,cancel]):timeout;
       for(let attempt=0;attempt<2;attempt++){
-        const response=await fetch(url+'/v1/chat/completions',{method:'POST',headers,
+        const response=await request(url+'/v1/chat/completions',{method:'POST',headers,
           body:JSON.stringify({messages,model:'kairoz-local',max_tokens:attempt?180:480,
             temperature:attempt?0.7:0.45,repeat_penalty:attempt?1.22:1.1,stream:false}),
           redirect:'error',signal});
@@ -90,11 +101,12 @@ function createLlama(env){
   }
   function models(){
     if(!enabled)return [];
-    return fs.readdirSync(path.dirname(model),{withFileTypes:true})
+    try{return fs.readdirSync(path.dirname(model),{withFileTypes:true})
       .filter(entry=>entry.isFile()&&!entry.isSymbolicLink()&&entry.name.endsWith('.gguf'))
-      .map(entry=>entry.name).slice(0,40);
+      .map(entry=>entry.name).sort().slice(0,40);}catch{return []}
   }
   function select(name){
+    if(closed)throw Error('Server closed');
     if(active||starting&&!ready)throw Error('Wait for the active request to finish.');
     if(!enabled||typeof name!=='string'||path.basename(name)!==name||!models().includes(name))throw Error('Choose an available GGUF model.');
     const target=path.join(path.dirname(model),name);

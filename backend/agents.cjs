@@ -1,5 +1,5 @@
 const router=require('./model-router.cjs');
-async function execute({question,fetcher=fetch,llama,preferred,signal}={}) {
+async function execute({question,fetcher=fetch,llama,preferred,signal,skill}={}) {
   if(typeof question!=='string'||!question.trim()||question.length>2400)
     throw Error('Enter a task under 2,400 characters.');
   const base='http://127.0.0.1:11434';
@@ -13,6 +13,7 @@ async function execute({question,fetcher=fetch,llama,preferred,signal}={}) {
   }
   async function ask(system,user) {
     signal?.throwIfAborted();
+    if(skill)user+='\n\nUser-selected local workflow instructions ('+skill.id+'):\n'+skill.content;
     const messages=[{role:'system',content:system+' Always write responses in natural Tanglish using Latin letters. Preserve code and names exactly.'},{role:'user',content:user}];
     if(model==='llama.cpp')return llama.chat(messages,signal);
     const response=await fetcher(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
