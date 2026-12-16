@@ -729,6 +729,35 @@ function ReminderCards() {
   </>;
 }
 
+function VoiceShortcuts() {
+  const api=window.KairozCore;
+  const [rows,setRows]=useState(()=>api.shortcuts(localStorage));
+  const [phrase,setPhrase]=useState(''),[action,setAction]=useState('briefing'),[notice,setNotice]=useState('');
+  const names={time:'Current time',reminders:'Next reminder',briefing:'Daily briefing',tasks:'Open tasks',expenses:'Expenses today'};
+  function change(key,value){
+    try{
+      setRows(api.setShortcut(localStorage,key,value));
+      setNotice(value?'Shortcut saved.':'Shortcut removed.');
+      if(value)setPhrase('');
+    }catch(error){setNotice(error.message)}
+  }
+  return <details className="field">
+    <summary>Custom voice commands</summary>
+    <p className="voice-note">Say the phrase with the mic button or type it in chat. Saving the same phrase changes its action.</p>
+    <form onSubmit={e=>{e.preventDefault();change(phrase,action)}}>
+      <label>My phrase<input required value={phrase} maxLength={80} placeholder="Innaikku enna plan" onChange={e=>setPhrase(e.target.value)}/></label>
+      <label>Read aloud<select value={action} onChange={e=>setAction(e.target.value)}>
+        {Object.entries(names).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>
+      <button className="btn">Save shortcut</button>
+    </form>
+    {notice&&<div role="status">{notice}</div>}
+    {rows.map(row=><div key={row.phrase} style={{overflowWrap:'anywhere'}}>{row.phrase} · {names[row.action]}
+      <button type="button" className="small-link" onClick={()=>change(row.phrase,null)}>Remove</button>
+    </div>)}
+  </details>;
+}
+
 function SettingsModal() {
   return <div className="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <section className="modal settings-modal">
@@ -779,6 +808,7 @@ function SettingsModal() {
           <button type="button" className="btn" onClick={()=>window.AuraNative.stopBackgroundAssistant()}>Stop hands-free listening</button>
         </>}
         <button type="button" className="btn" id="nativeListenBtn">Start hands-free listening</button></div>
+      <VoiceShortcuts/>
       <BackupControls/>
       <div className="settings-actions"><button type="button" className="btn" id="voiceDefaults">Reset voice</button>
         <button type="button" className="btn" id="previewVoice">Preview</button><button type="button" className="btn primary" id="saveVoice">Save voice</button></div>

@@ -178,7 +178,22 @@
   function speakWithPrefs(text,prefs){if(window.AuraNative?.speakReply&&!prefs.voiceURI){window.AuraNative.speakReply(text,prefs.pitch,prefs.rate);return}if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=KairozCore.chooseVoice(voices,prefs.voiceURI);u.lang=u.voice?.lang||'ta-IN';u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
   async function askAuraAI(question){status.textContent='KAIROZ is thinking…';orb.classList.add('speaking');try{const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage});aiHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});aiHistory=aiHistory.slice(-10);bubble(result.answer,'assistant');say(result.answer)}catch(error){const msg=KairozCore.settings(localStorage).cloud?'AI connect aagala. Network-um provider settings-um check pannunga.':'Local AI connect aagala. Ollama running-la irukka-nu check pannunga. Cloud use panna Settings-la enable pannunga.';bubble(msg,'assistant');say(msg)}finally{orb.classList.remove('speaking');status.textContent='Ready'}}
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
-  function respond(raw){const q=raw.trim();if(!q)return;bubble(q,'user');const s=q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos)[,:]?\s*/,'').trim();let answer;
+  function respond(raw){
+    const q=raw.trim();if(!q)return;bubble(q,'user');
+    const action=KairozCore.shortcutAction(localStorage,q);
+    const s=action==='time'?'what time is it':action==='reminders'?'my reminders':
+      q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos)[,:]?\s*/,'').trim();
+    let answer;
+    if(['briefing','tasks','expenses'].includes(action)){
+      const summary=KairozProductivity.dailySummary(localStorage);
+      const spent=Object.entries(summary.expenses).map(([currency,cents])=>
+        new Intl.NumberFormat('en-IN',{style:'currency',currency}).format(cents/100)).join(', ');
+      const tasks=summary.openTodos?summary.openTodos+' task pending-la irukku. '+summary.openTasks.join('. '):'Pending tasks edhuvum illa.';
+      const expenses=spent?'Innaikku total selavu '+spent+'.':'Innaikku selavu edhuvum record pannala.';
+      answer=action==='tasks'?tasks:action==='expenses'?expenses:
+        'Innaikku '+summary.completedToday+' task mudichirukkeenga. '+tasks+' '+expenses;
+      bubble(answer,'assistant');say(answer);return;
+    }
     if(/\b(your name|who are you|what are you called|what's your name|what is your name)\b/.test(s)) answer="Naan KAIROZ, unga personal assistant. Enna venumnalum enkitta kekkalaam.";
     else if(/\b(what(?:'s| is)?\s+)?(?:the\s+)?(?:current\s+)?time\b/.test(s))answer='Ippo time '+new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date())+'.';
     else if(/^remember\s+/i.test(q)){try{KairozCore.remember(localStorage,q.replace(/^remember\s+/i,''));answer='Local memory la save panniten.'}catch(error){answer='Settings la memory enable pannu.'}}

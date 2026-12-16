@@ -54,6 +54,35 @@
     if(typeof text!=='string'||!text.trim()||text.trim().length>470)throw Error('Enter a correction under 471 characters.');
     remember(storage,'User correction: '+text.trim());
   }
+  const shortcutKey='kairoz-shortcuts-v1';
+  const actions=['time','reminders','briefing','tasks','expenses'];
+  function normalizePhrase(input) {
+    return String(input).toLowerCase().trim().replace(/^hey\s+(?:kairoz|kairos)[,:]?\s*/,'')
+      .replace(/[.!?,]+$/,'').trim().replace(/\s+/g,' ');
+  }
+  function shortcuts(storage) {
+    try{
+      const rows=JSON.parse(storage.getItem(shortcutKey)||'[]');
+      return Array.isArray(rows)?rows.filter(row=>row&&typeof row.phrase==='string'&&row.phrase.length<=80&&
+        normalizePhrase(row.phrase)&&actions.includes(row.action)).slice(0,30):[];
+    }catch{return []}
+  }
+  function setShortcut(storage,phrase,action) {
+    phrase=normalizePhrase(phrase);
+    if(!phrase||phrase.length>80)throw Error('Enter a phrase of up to 80 characters.');
+    const rows=shortcuts(storage).filter(row=>row.phrase!==phrase);
+    if(action!==null){
+      if(!actions.includes(action))throw Error('Choose a supported action.');
+      if(rows.length>=30)throw Error('Remove a shortcut before adding another.');
+      rows.push({phrase,action});
+    }
+    storage.setItem(shortcutKey,JSON.stringify(rows));
+    return rows;
+  }
+  function shortcutAction(storage,input) {
+    const key=normalizePhrase(input);
+    return shortcuts(storage).find(row=>row.phrase===key)?.action;
+  }
   function silentCommand(text) {
     const cmd=text.trim().toLowerCase().replace(/[.!?]+$/, '');
     if(/^(turn off silent( mode)?|disable silent( mode)?|unmute( my phone)?|silent mode off( pannu)?)$/.test(cmd))return false;
@@ -141,5 +170,5 @@
     }, 90000);
     return {answer, provider:'cloud'};
   }
-  return {settings, saveSettings, memories, remember, saveCorrection, chooseVoice, silentCommand, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
+  return {settings, saveSettings, memories, remember, saveCorrection, chooseVoice, silentCommand, shortcuts, setShortcut, shortcutAction, clearMemory, removeMemory, memoryVersions, restoreMemoryVersion, history, appendHistory, clearHistory, ask};
 });

@@ -3,7 +3,7 @@
   if(typeof module==='object' && module.exports) module.exports=api;
   else root.KairozBackup=api;
 })(globalThis,function(){
-  const keys=['kairoz-memory-v1','kairoz-memory-versions-v1','kairoz-history-v1','kairoz-documents-v1','kairoz-missions-v1','kairoz-productivity-v1','aura-reminders-v1'];
+  const keys=['kairoz-shortcuts-v1','kairoz-memory-v1','kairoz-memory-versions-v1','kairoz-history-v1','kairoz-documents-v1','kairoz-missions-v1','kairoz-productivity-v1','aura-reminders-v1'];
   const encode=new TextEncoder(), decode=new TextDecoder();
   function base64(bytes) {
     let s='';for(let i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);

@@ -50,7 +50,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Volume and brightness control — Pending
 - [ ] Navigation and translation — Pending
 - [ ] Lock-screen assistance — Pending
-- [ ] Custom voice commands — Pending
+- [ ] Custom voice commands — Partial (the mic button and typed chat support up to 30 local phrases for time, reminders, briefings, tasks and expenses. Background service aliases remain open)
 - [ ] Location-based automation — Pending
 ## 4. KAIROZ Connect – Mobile & PC
 
