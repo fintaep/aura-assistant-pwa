@@ -83,3 +83,13 @@ test('Ollama model downloads use a validated same-origin request',async t=>{
   assert.deepEqual(call.body,{model:'llama3.2',stream:false});
   assert.equal(call.options.signal.aborted,false);
 });
+test('Ollama runtime reports loaded model VRAM',async t=>{
+  const server=createServer({fetcher:async url=>{
+    assert.equal(url,'http://127.0.0.1:11434/api/ps');
+    return {ok:true,json:async()=>({models:[{name:'llama3.2',size:4096,size_vram:2048}]})};
+  }});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const data=await (await fetch('http://127.0.0.1:'+server.address().port+'/api/ollama-runtime')).json();
+  assert.deepEqual(data.models,[{name:'llama3.2',sizeBytes:4096,vramBytes:2048}]);
+});

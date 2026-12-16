@@ -147,6 +147,8 @@ function WorkspaceSearch() {
 function SystemMonitor() {
   const [snapshot,setSnapshot]=useState(null);
   const [processes,setProcesses]=useState(null),[processError,setProcessError]=useState('');
+  const [hardware,setHardware]=useState(null),[hardwareError,setHardwareError]=useState(''),[hardwareBusy,setHardwareBusy]=useState(false);
+  const [runtime,setRuntime]=useState(null),[runtimeError,setRuntimeError]=useState('');
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   useEffect(()=>{
     if(!desktop) return;
@@ -161,6 +163,7 @@ function SystemMonitor() {
       } catch { if(active) setSnapshot(null); }
     }
     refresh();
+    inspectHardware();
     const timer=setInterval(refresh,5000);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
@@ -179,6 +182,16 @@ function SystemMonitor() {
       setProcesses(data.processes);setProcessError('');
     } catch(e){setProcessError(e.message);}
   }
+  async function inspectHardware() {
+    setHardwareBusy(true);setHardwareError('');
+    try{const response=await fetch('/api/hardware');const data=await response.json();if(!response.ok)throw Error(data.error||'Hardware details unavailable.');setHardware(data);}
+    catch(e){setHardwareError(e.message);}
+    finally{setHardwareBusy(false);}
+  }
+  async function inspectRuntime() {
+    try{const response=await fetch('/api/ollama-runtime');const data=await response.json();if(!response.ok)throw Error(data.error);setRuntime(data.models);setRuntimeError('');}
+    catch(e){setRuntimeError(e.message||'Ollama runtime unavailable.');}
+  }
   return <section className="card">
     <div className="cardhead"><div className="cardtitle">System monitor</div><span className="soon">LOCAL</span></div>
     {!snapshot && <p className="voice-note">System data unavailable.</p>}
@@ -187,6 +200,15 @@ function SystemMonitor() {
       {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
     </div>)}
     <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
+    <button className="btn" disabled={hardwareBusy} onClick={inspectHardware}>{hardwareBusy?'Detecting hardware…':'Detect hardware'}</button>
+    {hardwareError&&<p role="alert">{hardwareError}</p>}
+    {hardware&&<details open><summary>Hardware details</summary><p>{hardware.platform} · {hardware.architecture}</p>
+      <p>{hardware.cpu.model} · {hardware.cpu.logicalCores} logical cores</p><p>{(hardware.memoryBytes/1073741824).toFixed(1)} GiB RAM</p>
+      {hardware.gpus.length?hardware.gpus.map((gpu,i)=><p key={i}>{gpu.name}{gpu.memoryBytes?' · '+(gpu.memoryBytes/1073741824).toFixed(1)+' GiB reported':''}{gpu.driver?' · driver '+gpu.driver:''}</p>):<p>No GPU information reported.</p>}
+    </details>}
+    <button className="btn" onClick={inspectRuntime}>Check Ollama GPU use</button>
+    {runtimeError&&<p role="alert">{runtimeError}</p>}
+    {runtime&&<details open><summary>Loaded Ollama models</summary>{runtime.length?runtime.map(model=><p key={model.name}>{model.name} · {(model.vramBytes/1073741824).toFixed(1)} GiB VRAM reported</p>):<p>No models currently loaded.</p>}</details>}
     {processError && <p role="status">{processError}</p>}
     {processes && <details open><summary>Highest cumulative CPU time</summary>
       {processes.map(p=><div key={p.id}>{p.name} · {Math.round(p.memory/1048576)} MB</div>)}

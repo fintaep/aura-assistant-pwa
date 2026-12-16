@@ -24,8 +24,8 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Local knowledge database — Partial (site/kairoz-knowledge.js; browser text storage)
 - [ ] RAG-based knowledge retrieval — Partial (site/kairoz-knowledge.js; keyword retrieval)
 - [ ] LoRA and QLoRA fine-tuning — Pending
-- [ ] Automatic hardware detection — Pending
-- [ ] GPU-accelerated processing — Pending
+- [ ] Automatic hardware detection — Partial (backend/system-status.cjs reports CPU, RAM and GPU details using NVIDIA tools or Windows display information. Other GPU platforms remain limited)
+- [ ] GPU-accelerated processing — Partial (Ollama can use supported GPU hardware automatically. System monitor reads loaded model VRAM from Ollama; KAIROZ does not configure GPU backends)
 - [ ] Low-bandwidth optimization — Pending
 - [ ] Automatic online/offline switching — Partial (site/kairoz-core.js; local-first and consented fallback)
 - [ ] Response caching — Partial (site/kairoz-core.js can reuse identical local responses for 60 seconds when enabled. Cache is bounded to 32 entries and cleared with settings, memory or history changes)

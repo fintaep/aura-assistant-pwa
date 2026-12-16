@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const providers = require('../backend/providers.cjs');
 const missions = require('../backend/missions.cjs');
-const {createMonitor,processes}=require('../backend/system-status.cjs');
+const {createMonitor,processes,hardware}=require('../backend/system-status.cjs');
 const scheduler=require('../backend/scheduler.cjs');
 const home=require('../backend/home-assistant.cjs');
 const connect=require('../backend/connect.cjs');
@@ -102,6 +102,20 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if (req.method === 'GET' && req.url === '/api/system-status') {
       try { return send(200,await monitor()); }
       catch { return send(503,{error:'System status unavailable'}); }
+    }
+    if(req.method==='GET' && req.url==='/api/hardware') {
+      try{return send(200,await hardware());}
+      catch{return send(503,{error:'Hardware details unavailable'});}
+    }
+    if(req.method==='GET' && req.url==='/api/ollama-runtime') {
+      try {
+        const response=await fetcher('http://127.0.0.1:11434/api/ps',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
+        if(!response.ok)throw Error();
+        const data=await response.json();
+        const models=(Array.isArray(data.models)?data.models:[]).slice(0,50).map(item=>({name:String(item.name||'Unknown').slice(0,100),
+          sizeBytes:Number(item.size)||0,vramBytes:Number(item.size_vram)||0}));
+        return send(200,{models});
+      } catch{return send(503,{error:'Ollama runtime unavailable'});}
     }
     if(req.method==='GET' && req.url==='/api/processes') {
       try{return send(200,{processes:await processes()});}
