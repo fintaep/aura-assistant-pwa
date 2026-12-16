@@ -57,4 +57,10 @@ test('automatic model selection chooses an installed model for the request',asyn
     body:JSON.stringify({model:'auto',messages:[{role:'user',content:'Fix this Python bug'}]})});
   assert.equal(response.status,200);
   assert.equal(JSON.parse(calls.at(-1).options.body).model,'qwen2.5-coder:7b');
+  const reasoning=await fetch(base+'/api/chat',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},
+    body:JSON.stringify({model:'auto',messages:[{role:'user',content:'Prove this equation step by step'}]})});
+  assert.equal(reasoning.status,200);
+  const routed=JSON.parse(calls.at(-1).options.body);
+  assert.equal(routed.model,'llama3.2:3b');
+  assert.match(routed.messages[0].content,/work through the problem carefully/);
 });

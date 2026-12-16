@@ -216,15 +216,20 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
           return send(200, {message:{content}});
         }
         if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '')) return send(400, {error:'Invalid model'});
-        let model=body.model;
+        let model=body.model,messages=body.messages;
         if(model==='auto') {
           const tags=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
           if(!tags.ok)return send(502,{error:'Could not list local Ollama models'});
-          model=modelRouter.choose((await tags.json()).models,body.messages).model;
+          const selected=modelRouter.choose((await tags.json()).models,body.messages);
+          model=selected.model;
+          if(selected.task==='reasoning') {
+            const guidance='For this reasoning task, check the assumptions and work through the problem carefully. Return the conclusion with a brief, useful explanation. Do not claim external research or device actions.';
+            messages=messages[0]?.role==='system'? [{...messages[0],content:messages[0].content+' '+guidance},...messages.slice(1)]:[{role:'system',content:guidance},...messages];
+          }
         }
         const upstream = await fetcher('http://127.0.0.1:11434/api/chat', {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({model, messages:body.messages, stream:false}),
+          body:JSON.stringify({model, messages, stream:false}),
           redirect:'error', signal:AbortSignal.timeout(60000)
         });
         if (!upstream.ok) return send(502, {error:'Ollama request failed'});

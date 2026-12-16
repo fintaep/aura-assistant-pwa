@@ -7,7 +7,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] GPT, Gemini, Claude, DeepSeek and Grok integration — Partial (backend/providers.cjs; text adapters, mocked tests)
 - [ ] Local AI models – Ollama, llama.cpp — Partial (desktop/server.cjs; Ollama only)
 - [ ] Automatic AI model selection — Partial (backend/model-router.cjs routes coding, reasoning, vision and general text tasks across installed Ollama model names. It does not benchmark quality or hardware fit)
-- [ ] Advanced reasoning and deep research — Pending
+- [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
 - [ ] Multimodal intelligence — Pending
 - [ ] Multiple AI agents — Pending
 - [ ] AI response verification — Pending
