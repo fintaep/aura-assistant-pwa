@@ -130,7 +130,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Automatic quality inspection — Partial (backend/studio.cjs reports black-frame spans and freezes using local FFmpeg filters. Synthetic FFmpeg integration passes; varied real-footage accuracy remains unverified)
 - [ ] Render monitoring — Pending
 - [ ] Automatic export — Pending
-- [ ] Project asset management — Pending
+- [ ] Project asset management — Partial (backend/studio.cjs indexes supported image, video, audio, font and creative project files in the local workspace. Search and size/time metadata are available, capped at 1000 items. Import, tagging and lifecycle management remain open)
 - [ ] Social media content creation — Pending
 ## 7. KAIROZ Vision
 

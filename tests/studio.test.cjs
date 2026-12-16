@@ -6,6 +6,10 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'kairoz-studio-'));
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
   await fs.writeFile(path.join(root,'reference.mp4'),'test');
+  await fs.mkdir(path.join(root,'assets'));
+  await fs.writeFile(path.join(root,'assets','image.png'),'image-data');
+  await fs.mkdir(path.join(root,'node_modules'));
+  await fs.writeFile(path.join(root,'node_modules','ignored.mp4'),'ignored');
   const runner=async(command,args)=>{
     if(command==='ffprobe')return {stdout:JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'24/1'}],format:{duration:'5'}})};
     if(args.some(a=>a.includes('showinfo')))return {stderr:'pts_time:2.5'};
@@ -13,6 +17,11 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   };
   const env={KAIROZ_WORKSPACE:root};
   const result=await studio.prepare(env,{relative:'reference.mp4',title:'A "quoted" title'},runner);
+  const library=await studio.assets(env);
+  assert.ok(library.assets.some(item=>item.path==='assets/image.png'&&item.type==='image'));
+  assert.ok(!library.assets.some(item=>item.path.includes('node_modules')));
+  assert.equal((await studio.assets(env,{query:'image.png'})).assets.length,1);
+  assert.equal((await studio.assets(env,{query:'missing'})).assets.length,0);
   assert.equal(result.meta.fps,24);
   assert.deepEqual(result.meta.cuts,[0,2.5]);
   assert.ok(result.sheet);

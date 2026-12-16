@@ -42,6 +42,12 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
     if(req.method==='GET' && req.url==='/api/studio/status')
       return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX,captions:!!env.KAIROZ_WHISPER});
+    if(req.method==='GET' && req.url.startsWith('/api/studio/assets')) {
+      try {
+        const params=new URL(req.url,'http://localhost').searchParams;
+        return send(200,await studio.assets(env,{query:params.get('query')||''}));
+      } catch{return send(400,{error:'Project assets unavailable'});}
+    }
     if(req.method==='GET' && req.url.startsWith('/api/studio/artifact?')) {
       try {
         const params=new URL(req.url,'http://localhost').searchParams,ext=params.get('ext');

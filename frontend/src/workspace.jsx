@@ -332,6 +332,7 @@ function StudioPanel() {
   const desktop=location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='3210';
   const [status,setStatus]=useState(null),[relative,setRelative]=useState(''),[title,setTitle]=useState('Reference composition');
   const [result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[captionBusy,setCaptionBusy]=useState(false),[captionReady,setCaptionReady]=useState(false),[inspectionBusy,setInspectionBusy]=useState(false),[inspection,setInspection]=useState(null);
+  const [assetQuery,setAssetQuery]=useState(''),[assetData,setAssetData]=useState(null),[assetError,setAssetError]=useState(''),[assetBusy,setAssetBusy]=useState(false);
   useEffect(()=>{if(desktop)fetch('/api/studio/status').then(r=>r.json()).then(setStatus).catch(()=>{});},[desktop]);
   async function request(route,body) {
     const response=await fetch('/api/studio/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -360,6 +361,12 @@ function StudioPanel() {
     catch(e){setMessage(e.message);}
     finally{setInspectionBusy(false);}
   }
+  async function scanAssets() {
+    setAssetBusy(true);setAssetError('');
+    try {const response=await fetch('/api/studio/assets?'+new URLSearchParams({query:assetQuery}));const data=await response.json();if(!response.ok)throw Error(data.error||'Asset scan failed.');setAssetData(data);}
+    catch(e){setAssetError(e.message);}
+    finally{setAssetBusy(false);}
+  }
   if(!desktop||!status?.enabled)return null;
   const url=ext=>'/api/studio/artifact?'+new URLSearchParams({id:result.id,ext});
   return <section className="card">
@@ -382,6 +389,13 @@ function StudioPanel() {
       {status.afterEffects && <button className="btn" onClick={launch}>Run in After Effects</button>}
     </div>}
     {message && <p role="status">{message}</p>}
+    <details style={{marginTop:18}}>
+      <summary className="cardtitle" style={{cursor:'pointer'}}>Project asset library</summary>
+      <p className="voice-note">Index media and creative project files inside the configured workspace.</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><input aria-label="Search project assets" value={assetQuery} maxLength={100} onChange={e=>setAssetQuery(e.target.value)} placeholder="Filter by file path"/><button className="btn" disabled={assetBusy} onClick={scanAssets}>{assetBusy?'Scanning…':'Scan workspace'}</button></div>
+      {assetError&&<p role="alert">{assetError}</p>}
+      {assetData&&<><p>{assetData.assets.length} assets{assetData.truncated?' · showing first 1000':''}</p><div style={{display:'grid',gap:8,maxHeight:320,overflow:'auto'}}>{assetData.assets.map(item=><div key={item.path} style={{padding:'8px 0',borderBottom:'1px solid var(--line)',overflowWrap:'anywhere'}}><span>{item.path}</span><small style={{display:'block',opacity:.7}}>{item.type} · {new Intl.NumberFormat().format(item.bytes)} bytes · {new Date(item.modified).toLocaleDateString()}</small></div>)}</div>{!assetData.assets.length&&<p>No matching assets found.</p>}</>}
+    </details>
   </section>;
 }
 

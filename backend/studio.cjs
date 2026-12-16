@@ -8,6 +8,13 @@ const {pathToFileURL}=require('node:url');
 const {workspace}=require('./missions.cjs');
 const run=promisify(execFile);
 const videoExt=new Set(['.mp4','.mov','.m4v','.avi','.mkv','.webm']);
+const assetTypes={
+  video:new Set(['.mp4','.mov','.m4v','.avi','.mkv','.webm']),
+  image:new Set(['.png','.jpg','.jpeg','.webp','.gif','.tif','.tiff','.svg','.psd','.ai']),
+  audio:new Set(['.wav','.mp3','.m4a','.aac','.flac','.ogg']),
+  project:new Set(['.aep','.prproj','.drp','.blend','.indd','.kra','.xcf']),
+  font:new Set(['.ttf','.otf','.woff','.woff2'])
+};
 const prepared=new Map();
 const digest=data=>createHash('sha256').update(data).digest('hex');
 async function source(env,relative) {
@@ -23,6 +30,34 @@ async function source(env,relative) {
   const stat=await fs.lstat(dir);
   if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
   return {file,dir};
+}
+async function assets(env,{query=''}={}) {
+  if(typeof query!=='string'||query.length>100)throw Error('Search phrase must be under 100 characters.');
+  const {root}=await workspace(env),items=[];let truncated=false;
+  async function walk(dir,depth) {
+    if(depth>8||items.length>=1000){truncated=true;return;}
+    let entries;try{entries=await fs.readdir(dir,{withFileTypes:true});}catch{return;}
+    entries.sort((a,b)=>a.name.localeCompare(b.name));
+    for(const entry of entries) {
+      if(items.length>=1000){truncated=true;break;}
+      if(entry.name.startsWith('.')||['node_modules','build','dist','vendor'].includes(entry.name)||entry.isSymbolicLink())continue;
+      const full=path.join(dir,entry.name);
+      if(entry.isDirectory()){await walk(full,depth+1);continue;}
+      if(!entry.isFile())continue;
+      const ext=path.extname(entry.name).toLowerCase();
+      const category=Object.entries(assetTypes).find(([,extensions])=>extensions.has(ext))?.[0];
+      if(!category)continue;
+      const relative=path.relative(root,full).split(path.sep).join('/');
+      if(query&&!relative.toLowerCase().includes(query.trim().toLowerCase()))continue;
+      try {
+        const info=await fs.lstat(full);
+        if(!info.isFile()||info.isSymbolicLink())continue;
+        items.push({path:relative,type:category,bytes:info.size,modified:info.mtime.toISOString()});
+      }catch{}
+    }
+  }
+  await walk(root,0);
+  return {assets:items,truncated};
 }
 function fps(value) {
   const [a,b='1']=String(value||'0').split('/').map(Number);
@@ -172,4 +207,4 @@ async function launch(env,id) {
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
 }
-module.exports={prepare,artifact,captions,inspect,launch,script,premiereXml};
+module.exports={prepare,artifact,assets,captions,inspect,launch,script,premiereXml};
