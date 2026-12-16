@@ -760,6 +760,11 @@ function SettingsModal() {
         <button type="button" className="btn primary" id="saveContact">Save contact</button>
         <button type="button" className="btn" id="deviceContactsBtn">Use phone contacts</button></div><div className="contact-list" id="contactList"/></div>
       <div className="field"><label>Hands-free mode</label><div className="voice-note">Always-on “Hey Kairoz” needs the Android companion and visible microphone notification. This browser version listens only while open.</div>
+        {window.AuraNative?.dictate&&<>
+          <label><input type="checkbox" defaultChecked={localStorage.getItem('kairoz-offline-mic')==='1'} onChange={e=>localStorage.setItem('kairoz-offline-mic',e.target.checked?'1':'0')}/> Offline mic input only</label>
+          <p className="voice-note">For the mic button, requires Android 12+ with an installed English (India) speech model. Cloud answers and hands-free listening have separate settings.</p>
+          <button type="button" className="btn" onClick={()=>window.AuraNative.stopBackgroundAssistant()}>Stop hands-free listening</button>
+        </>}
         <button type="button" className="btn" id="nativeListenBtn">Start hands-free listening</button></div>
       <BackupControls/>
       <div className="settings-actions"><button type="button" className="btn" id="voiceDefaults">Reset voice</button>

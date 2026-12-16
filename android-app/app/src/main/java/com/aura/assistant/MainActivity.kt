@@ -39,6 +39,7 @@ class MainActivity : Activity() {
         private const val REQUEST_OVERLAY = 403
         private const val REQUEST_CALL = 404
         private const val REQUEST_SMS = 405
+        private const val REQUEST_DICTATION = 406
         @Volatile var current: WeakReference<MainActivity>? = null
 
         fun deliverVoiceResult(transcript: String, response: String) {
@@ -103,7 +104,17 @@ class MainActivity : Activity() {
         web.loadUrl(PAGE_URL)
     }
 
+    override fun onStop() {
+        val active = dictation
+        dictation = null
+        active?.destroy()
+        if (active != null) dictationEvent("end")
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        dictation?.destroy()
+        dictation = null
         voice?.shutdown()
         voice = null
         if (current?.get() === this) current = null
@@ -147,6 +158,9 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             REQUEST_LISTEN -> if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) beginListeningSetup()
+            REQUEST_DICTATION -> if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                beginDictation(offlineOnly)
+            } else dictationEvent("error", "Mic permission kidaikkala.")
             REQUEST_CONTACTS -> {
                 val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
                 toastToPage(if (granted) "Phone contacts enabled." else "Contacts permission was not granted.")
@@ -171,8 +185,80 @@ class MainActivity : Activity() {
     private var voice: TextToSpeech? = null
     private var pendingSpeech: (() -> Unit)? = null
     private var voiceReady = false
+    private var dictation: android.speech.SpeechRecognizer? = null
+    private var offlineOnly = false
+
+    private fun dictationEvent(kind: String, value: String = "") {
+        if (isDestroyed) return
+        val args = JSONArray().put(kind).put(value)
+        web.evaluateJavascript("window.kairozDictation?.(...$args)", null)
+    }
+
+    private fun beginDictation(offline: Boolean) {
+        if (dictation != null) {
+            val active = dictation
+            dictation = null
+            active?.destroy()
+            dictationEvent("end")
+            return
+        }
+        offlineOnly = offline
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_DICTATION)
+            return
+        }
+        try {
+            val input = if (offline) {
+                if (Build.VERSION.SDK_INT < 31 || !android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                    dictationEvent("error", "Indha phone-la offline voice recognition available illa.")
+                    return
+                }
+                android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+            } else android.speech.SpeechRecognizer.createSpeechRecognizer(this)
+            dictation = input
+            input.setRecognitionListener(object : android.speech.RecognitionListener {
+                private fun finish(kind: String, text: String) {
+                    if (dictation !== input) return
+                    dictation = null
+                    input.destroy()
+                    dictationEvent(kind, text)
+                }
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onEndOfSpeech() {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (dictation === input && rmsdB.isFinite()) dictationEvent("level", rmsdB.toString())
+                }
+                override fun onError(error: Int) {
+                    finish("error", when (error) {
+                        12, 13 -> "Phone speech settings-la en-IN voice model install pannunga."
+                        8 -> "Mic busy-ah irukku. Hands-free listening-a stop pannitu try pannunga."
+                        else -> "Voice puriyala. Marubadiyum sollunga."
+                    })
+                }
+                override fun onResults(results: Bundle?) {
+                    val text = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (text.isNullOrBlank()) onError(7) else finish("result", text)
+                }
+            })
+            dictationEvent("start")
+            input.startListening(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
+            })
+        } catch (_: Exception) {
+            dictation?.destroy()
+            dictation = null
+            dictationEvent("error", "Phone speech service start aagala.")
+        }
+    }
 
     inner class AuraBridge(private val activity: MainActivity) {
+        @JavascriptInterface fun dictate(offline: Boolean) = activity.runOnUiThread { beginDictation(offline) }
         @JavascriptInterface fun stopSpeech() = activity.runOnUiThread {
             pendingSpeech = null
             voice?.stop()

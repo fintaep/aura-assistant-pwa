@@ -14,7 +14,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
 - [ ] Predictive assistance — Partial (opt in local suggestions flag upcoming or overdue tasks and repeated completion hours. No background delivery)
 - [ ] Personalized AI personality — Partial (Settings provide balanced, concise, detailed and warm reply styles. Model output can vary)
-- [ ] Tamil, English and Tanglish support — Partial (site/kairoz-core.js and Settings offer explicit response language prompts. Output quality depends on the selected local/cloud model and is not linguistically certified)
+- [ ] Tamil, English and Tanglish support — Partial (chat, vision, agents and Android hands-free prompts request Tanglish in Latin letters regardless of input language. Output and pronunciation depend on the selected model and device)
 ## 2. Offline AI & Continuous Learning
 
 - [ ] Fully offline AI conversations — Partial (desktop/server.cjs routes chat directly to local Ollama. Full airplane-mode behavior across desktop and mobile is not verified)
@@ -38,7 +38,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Custom wake word – Hey Kairoz — Partial (android-app; build tested, device unverified)
 - [ ] Always-listening mode with user permission — Partial (android-app; build tested, device unverified)
 - [ ] Natural real-time voice conversation — Pending
-- [ ] Offline speech recognition — Pending
+- [ ] Offline speech recognition — Partial (Android 12+ mic button can require on-device recognition with an English India model. Device compatibility and hands-free offline recognition remain open)
 - [ ] Offline text-to-speech — Partial (Android chat and hands-free replies prefer installed Tamil voices. Device playback and offline voice packs need verification)
 - [ ] Custom AI voice — Pending
 - [ ] Speaker recognition — Pending
@@ -294,7 +294,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Obsidian Black and Electric Cyan theme — Partial (site/kairoz-theme.css)
 - [ ] Animated AI voice orb — Partial (site/kairoz-theme.css; animated orb)
 - [ ] Interactive 3D AI avatar — Pending
-- [ ] Real-time voice waveform — Pending
+- [ ] Real-time voice waveform — Partial (Android mic button plots recent recognizer RMS levels. Availability depends on the recognition engine)
 - [ ] Transparent floating assistant — Pending
 - [ ] Futuristic command centre — Pending
 - [ ] Live device visualization — Pending

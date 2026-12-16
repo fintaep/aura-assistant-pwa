@@ -214,7 +214,33 @@
   $('#soundBtn').onclick=()=>{voiceOn=!voiceOn;$('#soundBtn').classList.toggle('selected',!voiceOn);if(!voiceOn)window.AuraNative?.stopSpeech?.();if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();toast(voiceOn?'Voice responses on':'Voice responses off')};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){recognizer=new SR();recognizer.lang=navigator.language||'en-US';recognizer.interimResults=false;recognizer.maxAlternatives=1;recognizer.onstart=()=>{listening=true;mic.classList.add('listening');orb.classList.add('listening');orbWrap.classList.add('active');status.textContent='Listening… speak naturally'};recognizer.onresult=e=>respond(e.results[0][0].transcript);recognizer.onerror=e=>{if(e.error!=='no-speech')toast(e.error==='not-allowed'?'Allow microphone access in your browser to talk to KAIROZ.':'Voice input isn’t available right now.');status.textContent='Tap the microphone to start talking'};recognizer.onend=()=>{listening=false;mic.classList.remove('listening');orb.classList.remove('listening');orbWrap.classList.remove('active');if(status.textContent==='Listening… speak naturally')status.textContent='Tap the microphone to start talking'}};
-  mic.onclick=()=>{if(window.AuraNative?.stopSpeech)window.AuraNative.stopSpeech();if('speechSynthesis'in window)speechSynthesis.cancel();if(!recognizer){toast('Voice input needs a browser with speech recognition. You can type below.');return}if(listening)recognizer.stop();else try{recognizer.start()}catch{toast('Voice input is already starting.')}};
+  const meter=document.createElement('canvas');
+  meter.width=240;meter.height=64;meter.hidden=true;meter.setAttribute('aria-hidden','true');
+  meter.style.cssText='position:absolute;left:20%;width:60%;top:43%;height:14%;pointer-events:none;z-index:4';
+  orbWrap.append(meter);
+  const levels=new Array(30).fill(0);
+  window.kairozDictation=(kind,value)=>{
+    if(kind==='level'){
+      if(!listening)return;
+      levels.shift();levels.push(Math.min(1,Math.max(0,(Number(value)+4)/16)));
+      const ctx=meter.getContext('2d');ctx.clearRect(0,0,240,64);ctx.fillStyle='#e3ffff';
+      levels.forEach((level,i)=>{const h=2+level*58;ctx.fillRect(8*i+1,32-h/2,5,h)});
+      return;
+    }
+    listening=kind==='start';
+    meter.hidden=!listening;levels.fill(0);meter.getContext('2d').clearRect(0,0,240,64);
+    mic.classList.toggle('listening',listening);orb.classList.toggle('listening',listening);orbWrap.classList.toggle('active',listening);
+    status.textContent=listening?'Sollunga, kekkaren…':'Mic-a tap panni pesunga.';
+    if(kind==='result')respond(value);
+    if(kind==='error')toast(value);
+  };
+  mic.onclick=()=>{
+    window.AuraNative?.stopSpeech?.();
+    if('speechSynthesis'in window)speechSynthesis.cancel();
+    if(window.AuraNative?.dictate){window.AuraNative.dictate(localStorage.getItem('kairoz-offline-mic')==='1');return}
+    if(!recognizer){toast('Indha browser-la voice input illa. Keela type pannunga.');return}
+    if(listening)recognizer.stop();else try{recognizer.start()}catch{toast('Mic start aagudhu.')}
+  };
   $('#saveAI').onclick=()=>{try{KairozCore.saveSettings(localStorage,{model:$('#localModel').value.trim(),replyLanguage:$('#replyLanguage').value,replyStyle:$('#replyStyle').value,cloud:$('#cloudConsent').checked,cache:$('#cacheConsent').checked,memory:$('#memoryConsent').checked,memoryVersions:$('#memoryVersionsConsent').checked,history:$('#historyConsent').checked,provider:$('#cloudProvider').value});aiHistory=KairozCore.settings(localStorage).history?KairozCore.history(localStorage).slice(-10):[];renderMemory();toast('AI settings saved.')}catch(error){toast(error.message)}};
   $('#clearHistory').onclick=()=>{KairozCore.clearHistory(localStorage);aiHistory=[];window.dispatchEvent(new Event('kairoz:clear-chat'));toast('Conversation history deleted.')};
   $('#clearMemory').onclick=()=>{KairozCore.clearMemory(localStorage);renderMemory();toast('Saved memories deleted.')};
