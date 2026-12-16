@@ -33,7 +33,7 @@ try {
     await page.locator('.bubble.assistant').waitFor();
     await page.getByLabel('Message KAIROZ').fill('Who are you?');
     await page.getByRole('button',{name:'Send message'}).click();
-    await page.locator('.bubble.assistant').filter({hasText:'your personal assistant'}).waitFor();
+    await page.locator('.bubble.assistant').filter({hasText:'unga personal assistant'}).waitFor();
     assert.ok(!(await page.locator('.bubble.assistant').allTextContents()).some(text=>/\bAura\b/.test(text)));
     await page.locator('#settingsBtn').click();
     await page.locator('#localModel').fill('llama3.2');

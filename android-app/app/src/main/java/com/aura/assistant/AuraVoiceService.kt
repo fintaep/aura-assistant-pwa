@@ -109,7 +109,15 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         speechReady = status == TextToSpeech.SUCCESS
         if (speechReady) {
-            tts?.language = Locale.getDefault()
+            val tamil = Locale.forLanguageTag("ta-IN")
+            val engine = tts
+            if (engine != null && engine.isLanguageAvailable(tamil) >= TextToSpeech.LANG_AVAILABLE) {
+                engine.language = tamil
+                val female = Regex("female|woman|pallavi|heera|swara|aditi|veena", RegexOption.IGNORE_CASE)
+                engine.voices?.firstOrNull { it.locale.language == "ta" && female.containsMatchIn(it.name) }
+                    ?.let { engine.voice = it }
+            }
+            engine?.setPitch(1.1f)
             tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) { }
                 override fun onDone(utteranceId: String?) { handler.post { if (!busy) startListening() } }
@@ -192,16 +200,16 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun executeCommand(raw: String): String? {
         val s = raw.trim().lowercase(Locale.getDefault())
-        if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "I’m KAIROZ, your personal assistant."
+        if (Regex("\\b(your name|who are you|what are you called|what is your name|what's your name)\\b").containsMatchIn(s)) return "Naan KAIROZ, unga personal assistant."
         if (Regex("\\b(what(?:'s| is)?\\s+)?(?:the\\s+)?(?:current\\s+)?time\\b").containsMatchIn(s)) {
-            return "It is " + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) + "."
+            return "Ippo time " + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) + "."
         }
         val reminder = Regex("(?:remind me|reminder)\\s+(?:in|after|for)\\s+(\\d+)\\s*(minutes?|mins?)\\s*(?:to|for|about)?\\s*(.*)").find(s)
         if (reminder != null) {
             val minutes = reminder.groupValues[1].toLongOrNull() ?: 0L
             val title = reminder.groupValues[3].ifBlank { "Reminder" }
             scheduleReminder(title, System.currentTimeMillis() + minutes * 60_000L)
-            return "Okay. I’ll remind you in $minutes minutes to $title."
+            return "Sari, $minutes minutes la $title pathi remind panren."
         }
         if (s.contains("silent") || s.contains("mute my phone") || s.contains("put it on silent")) {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -244,7 +252,7 @@ class AuraVoiceService : Service(), TextToSpeech.OnInitListener {
                     setRequestProperty("Content-Type", "application/json")
                 }
                 val messages = org.json.JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", "You are KAIROZ, a helpful voice assistant. Be clear, warm, concise, and conversational. Use the user’s language. Do not claim to perform phone calls, send messages, change settings, or set reminders; KAIROZ only performs those through its explicit device command handlers."))
+                    .put(JSONObject().put("role", "system").put("content", "You are KAIROZ, a helpful voice assistant. Always reply in natural Tanglish using Latin letters, in a warm conversational tone. Preserve code and names exactly. Do not claim to perform phone calls, send messages, change settings, or set reminders; KAIROZ only performs those through its explicit device command handlers."))
                     .put(JSONObject().put("role", "user").put("content", question))
                 val body = JSONObject().put("model", "Qwen3.5-397B-A17B").put("messages", messages).put("temperature", 0.6).put("max_tokens", 420)
                 connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }

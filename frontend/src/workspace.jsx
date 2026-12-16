@@ -722,7 +722,7 @@ function SettingsModal() {
       <h2 id="settingsTitle">KAIROZ settings</h2>
       <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" list="ollamaModels" placeholder="llama3.2 or auto"/><datalist id="ollamaModels"><option value="auto"/></datalist>
         <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
-      <div className="field"><label htmlFor="replyLanguage">KAIROZ reply language</label><select id="replyLanguage" defaultValue="auto"><option value="auto">Automatic</option><option value="ta">Tamil</option><option value="en">English</option><option value="tanglish">Tanglish</option></select></div>
+      <div className="field"><label htmlFor="replyLanguage">KAIROZ reply language</label><select id="replyLanguage" defaultValue="tanglish"><option value="tanglish">Tanglish</option></select></div>
       <div className="field"><label htmlFor="replyStyle">KAIROZ reply style</label><select id="replyStyle" defaultValue="balanced"><option value="balanced">Balanced</option><option value="concise">Concise</option><option value="detailed">Detailed</option><option value="warm">Warm</option></select></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>
         <div className="voice-note">When enabled, chat, matching document excerpts and enabled memories may be sent to the selected cloud provider if local AI is unavailable. The web default is OVHcloud.</div></div>
@@ -749,7 +749,7 @@ function SettingsModal() {
         <div className="voice-note">History is stored unencrypted and may be included in AI requests.</div>
         <button type="button" className="btn" id="clearHistory">Delete conversation history</button></div>
       <p>Choose your voice and save people you want to call or message by name.</p>
-      <div className="field"><label htmlFor="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp" defaultValue=""><option value="">System default</option></select>
+      <div className="field"><label htmlFor="voiceSelect">Voice</label><select id="voiceSelect" aria-describedby="voiceHelp" defaultValue=""><option value="">Prefer Tamil female voice</option></select>
         <div className="voice-note" id="voiceHelp">Voice choices depend on your browser and device.</div></div>
       <div className="field"><label className="range-label" htmlFor="voiceRate"><span>Speaking rate</span><output id="rateValue" className="range-value">1.00×</output></label>
         <input id="voiceRate" type="range" min=".75" max="1.25" step=".05" defaultValue="1"/></div>

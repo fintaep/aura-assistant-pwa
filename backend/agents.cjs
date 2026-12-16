@@ -8,7 +8,7 @@ async function execute({question,fetcher=fetch}={}) {
   const model=router.choose((await tags.json()).models,[{role:'user',content:question}]).model;
   async function ask(system,user) {
     const response=await fetcher(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
-      body:JSON.stringify({model,stream:false,options:{num_predict:700,temperature:0.35},messages:[{role:'system',content:system},{role:'user',content:user}]}),
+      body:JSON.stringify({model,stream:false,options:{num_predict:700,temperature:0.35},messages:[{role:'system',content:system+' Always write responses in natural Tanglish using Latin letters. Preserve code and names exactly.'},{role:'user',content:user}]}),
       signal:AbortSignal.timeout(120000)});
     if(!response.ok)throw Error('A local agent step failed.');
     const data=await response.json(),text=data.message?.content;

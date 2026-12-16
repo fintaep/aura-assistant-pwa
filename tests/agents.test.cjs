@@ -15,6 +15,7 @@ test('local agent team plans, solves, reviews and supervises a request',async()=
   assert.match(calls[1].messages[1].content,/Step 1/);
   assert.match(calls[3].messages[1].content,/No errors found/);
   assert.equal(calls.every(call=>call.stream===false),true);
+  assert.ok(calls.every(call=>call.messages[0].content.includes('natural Tanglish')));
 });
 test('agent team validates tasks and requires a local model',async()=>{
   await assert.rejects(execute({question:' '}),/under 2,400 characters/);

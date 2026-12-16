@@ -51,16 +51,23 @@ test('consented fallback includes enabled memory', async () => {
 test('invalid model names rejected', () => {
   assert.throws(()=>core.saveSettings(storage(),{model:'bad model'}));
 });
-test('reply language preference is saved and applied to the assistant prompt',async()=>{
-  for(const [replyLanguage,phrase] of [['ta','Tamil using Tamil script'],['en','Reply in English'],['tanglish','natural Tanglish']]) {
+test('Tanglish is used even with older language preferences',async()=>{
+  for(const replyLanguage of ['ta','en','auto','tanglish']) {
     const s=storage();core.saveSettings(s,{model:'llama3.2',replyLanguage});
-    assert.equal(core.settings(s).replyLanguage,replyLanguage);
+    assert.equal(core.settings(s).replyLanguage,'tanglish');
     await core.ask({question:'Vanakkam',storage:s,fetcher:async(url,options)=>{
       const body=JSON.parse(options.body);
-      assert.ok(body.messages[0].content.includes(phrase));
+      assert.ok(body.messages[0].content.includes('Always reply in natural Tanglish'));
       return ok('Response');
     }});
   }
+});
+test('voice selection prefers a known Tamil female voice and respects manual choice',()=>{
+  const voices=[{name:'Default',lang:'en-US',voiceURI:'a',default:true},
+    {name:'Tamil',lang:'ta-IN',voiceURI:'b'},{name:'Pallavi',lang:'ta-IN',voiceURI:'c'}];
+  assert.equal(core.chooseVoice(voices).voiceURI,'c');
+  assert.equal(core.chooseVoice(voices,'a').voiceURI,'a');
+  assert.equal(core.chooseVoice([]),null);
 });
 test('reply styles are saved and applied to the assistant prompt',async()=>{
   for(const [replyStyle,phrase] of [['concise','Keep answers concise'],['detailed','Give detailed explanations'],['warm','friendly, considerate']]) {
