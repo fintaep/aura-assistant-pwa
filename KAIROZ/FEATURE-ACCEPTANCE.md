@@ -127,7 +127,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Personal editing style learning — Pending
 - [ ] Creative trend analysis — Pending
 - [ ] Creative director mode — Pending
-- [ ] Automatic quality inspection — Partial (backend/studio.cjs reports black-frame spans and freezes using local FFmpeg filters. Detection accuracy on varied real footage remains unverified)
+- [ ] Automatic quality inspection — Partial (backend/studio.cjs reports black-frame spans and freezes using local FFmpeg filters. Synthetic FFmpeg integration passes; varied real-footage accuracy remains unverified)
 - [ ] Render monitoring — Pending
 - [ ] Automatic export — Pending
 - [ ] Project asset management — Pending
