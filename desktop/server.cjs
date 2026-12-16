@@ -11,6 +11,7 @@ const studio=require('../backend/studio.cjs');
 const modelRouter=require('../backend/model-router.cjs');
 const agents=require('../backend/agents.cjs');
 const mcp=require('../backend/mcp.cjs');
+const {telemetry}=require('../backend/telemetry.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -117,6 +118,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       if(req.headers.origin!=='http://'+req.headers.host || !connectService)return send(403,{error:'Request denied'});
       connectService.pairing.revoke();return send(200,{ok:true});
     }
+    if(req.method==='GET' && req.url==='/api/telemetry')return send(200,await telemetry());
     if (req.method === 'GET' && req.url === '/api/system-status') {
       try { return send(200,await monitor()); }
       catch { return send(503,{error:'System status unavailable'}); }

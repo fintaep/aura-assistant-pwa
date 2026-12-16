@@ -2,6 +2,8 @@
 
 ## Desktop workspace and integrations
 
+Expand **GPU, battery and network** in System monitor to read available counters. The panel refreshes every ten seconds while visible. NVIDIA readings require nvidia-smi. Windows network rates are per adapter and can overlap for virtual adapters. Battery capacity readings come from a temporary Windows power report, cached as numeric values for ten minutes. Full capacity can exceed the design rating. The alert threshold is a personal display preference and only runs in the open panel.
+
 The Windows launcher defaults `KAIROZ_WORKSPACE` to the repository folder. Set it to a different approved folder before starting the launcher to search that folder. Search missions inspect up to 500 supported text files, skip hidden directories and symlinks, and write checkpoints and reports under `.kairoz/`. Scheduled searches run only while the desktop server is running. Remove schedules in the workspace panel.
 
 The desktop vision panel accepts a file, an explicitly captured camera image, or a screen snapshot. It sends the image to the local Ollama model selected in the panel. A vision-capable model must be installed. Camera and screen permissions are requested by the browser.

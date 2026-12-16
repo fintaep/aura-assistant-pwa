@@ -164,6 +164,59 @@ function WorkspaceSearch() {
   </section>;
 }
 
+function DeviceReadings() {
+  const [opened,setOpened]=useState(false);
+  const [data,setData]=useState(null);
+  const [failed,setFailed]=useState(false);
+  const [threshold,setThreshold]=useState(()=>localStorage.getItem('kairoz-gpu-limit')||'');
+  useEffect(()=>{
+    if(!opened)return;
+    let active=true,loading=false;
+    const controller=new AbortController();
+    async function refresh(){
+      if(document.hidden||loading)return;
+      loading=true;
+      try{
+        const response=await fetch('/api/telemetry',{signal:controller.signal});
+        if(!response.ok)throw Error();
+        const result=await response.json();
+        if(active){setData(result);setFailed(false)}
+      }catch{if(active){setData(null);setFailed(true)}}
+      finally{loading=false}
+    }
+    refresh();
+    const interval=setInterval(refresh,10000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{active=false;controller.abort();clearInterval(interval);document.removeEventListener('visibilitychange',refresh)};
+  },[opened]);
+  const rate=value=>value===null?'Unavailable':value>=1048576?(value/1048576).toFixed(2)+' MiB/s':(value/1024).toFixed(1)+' KiB/s';
+  return <details onToggle={e=>setOpened(e.currentTarget.open)}>
+    <summary>GPU, battery and network</summary>
+    {opened&&failed&&<p role="alert">Device readings unavailable.</p>}
+    {opened&&!failed&&!data&&<p role="status">Reading device counters…</p>}
+    {opened&&data&&<>
+      <p className="voice-note">Updated {new Date(data.at).toLocaleTimeString()} · Refreshes while visible</p>
+      {data.gpus?.length?data.gpus.map(g=><div key={g.index}>
+        <strong>{g.name}</strong>
+        <p>GPU load {g.load==null?'unavailable':g.load+'%'} · {g.temperature==null?'No temperature reading':g.temperature+' °C'}</p>
+        {g.used!=null&&g.total>0&&<><progress aria-label="VRAM usage" max={g.total} value={g.used}/><div>{g.used} / {g.total} MiB VRAM</div></>}
+        {threshold&&g.temperature!=null&&g.temperature>=Number(threshold)&&<p role="alert">GPU temperature reached your {threshold} °C alert level.</p>}
+      </div>):<p>NVIDIA readings unavailable.</p>}
+      {data.gpus?.some(g=>g.temperature!=null)&&<label>GPU alert while open
+        <select value={threshold} onChange={e=>{setThreshold(e.target.value);localStorage.setItem('kairoz-gpu-limit',e.target.value)}}>
+          <option value="">Off</option>{[60,65,70,75,80,85,90].map(x=><option key={x} value={x}>{x} °C</option>)}
+        </select></label>}
+      <h4>Battery capacity</h4>
+      {data.batteries?.length?data.batteries.map((b,i)=><div key={i}>
+        {b.capacityPercent!=null&&<strong>{b.capacityPercent}% of original design capacity</strong>}
+        <p>Full charge {b.full??'—'} mWh · Design {b.design??'—'} mWh · Cycles {b.cycles??'—'}</p>
+      </div>):<p>Battery data unavailable.</p>}
+      <h4>Network traffic</h4>
+      {data.network?.length?data.network.map((n,i)=><p key={i} style={{overflowWrap:'anywhere'}}>{n.name}<br/>↓ {rate(n.down)} · ↑ {rate(n.up)}</p>):<p>Network counters unavailable.</p>}
+    </>}
+  </details>;
+}
+
 function SystemMonitor() {
   const [snapshot,setSnapshot]=useState(null);
   const [processes,setProcesses]=useState(null),[processError,setProcessError]=useState('');
@@ -219,6 +272,7 @@ function SystemMonitor() {
       <div style={{display:'flex',justifyContent:'space-between'}}><span>{name}</span><span>{value===null?'Unavailable':value+'%'}</span></div>
       {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
     </div>)}
+    <DeviceReadings/>
     <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
     <button className="btn" disabled={hardwareBusy} onClick={inspectHardware}>{hardwareBusy?'Detecting hardware…':'Detect hardware'}</button>
     {hardwareError&&<p role="alert">{hardwareError}</p>}
@@ -231,7 +285,7 @@ function SystemMonitor() {
     {runtime&&<details open><summary>Loaded Ollama models</summary>{runtime.length?runtime.map(model=><p key={model.name}>{model.name} · {(model.vramBytes/1073741824).toFixed(1)} GiB VRAM reported</p>):<p>No models currently loaded.</p>}</details>}
     {processError && <p role="status">{processError}</p>}
     {processes && <details open><summary>Highest cumulative CPU time</summary>
-      {processes.map(p=><div key={p.id}>{p.name} · {Math.round(p.memory/1048576)} MB</div>)}
+      {processes.map(p=><div key={p.id}>{p.name} · {Math.round(p.memory/1048576)} MiB · {p.cpuSeconds==null?'CPU unavailable':Math.round(p.cpuSeconds)+' CPU seconds'}</div>)}
     </details>}
   </section>;
 }

@@ -239,13 +239,13 @@ Each item comes from the supplied feature list. Partial means some capability ex
 ## 13. PC Maintenance & Optimization
 
 - [ ] CPU monitoring — Partial (backend/system-status.cjs; desktop)
-- [ ] GPU monitoring — Pending
+- [ ] GPU monitoring — Partial (desktop shows NVIDIA load and VRAM use from nvidia-smi)
 - [ ] RAM monitoring — Partial (backend/system-status.cjs; desktop)
-- [ ] Temperature monitoring — Pending
+- [ ] Temperature monitoring — Partial (NVIDIA GPU temperature, CPU sensors pending)
 - [ ] Storage monitoring — Partial (backend/system-status.cjs; workspace filesystem)
-- [ ] Battery health monitoring — Pending
-- [ ] Network monitoring — Pending
-- [ ] Background process analysis — Pending
+- [ ] Battery health monitoring — Partial (Windows battery report shows full charge relative to design capacity and cycle count when available)
+- [ ] Network monitoring — Partial (Windows interface receive and transmit rates in the expanded desktop monitor)
+- [ ] Background process analysis — Partial (Windows top processes by cumulative CPU time with memory usage)
 - [ ] Performance optimization — Pending
 - [ ] Crash detection — Pending
 - [ ] Software error diagnosis — Pending
@@ -253,7 +253,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Storage cleanup assistance — Pending
 - [ ] Automatic project backups — Pending
 - [ ] Render failure detection — Pending
-- [ ] Overheating alerts — Pending
+- [ ] Overheating alerts — Partial (user-selected NVIDIA temperature alert while the expanded monitor is visible)
 - [ ] Suspicious activity detection — Pending
 ## 14. KAIROZ Mission Mode
 
