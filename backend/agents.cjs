@@ -1,15 +1,23 @@
 const router=require('./model-router.cjs');
-async function execute({question,fetcher=fetch}={}) {
+async function execute({question,fetcher=fetch,llama,preferred,signal}={}) {
   if(typeof question!=='string'||!question.trim()||question.length>2400)
     throw Error('Enter a task under 2,400 characters.');
   const base='http://127.0.0.1:11434';
-  const tags=await fetcher(base+'/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
-  if(!tags.ok)throw Error('Local Ollama is unavailable.');
-  const model=router.choose((await tags.json()).models,[{role:'user',content:question}]).model;
+  let model='llama.cpp';
+  if(preferred!=='llama.cpp'||!llama?.enabled){
+    try{
+      const tags=await fetcher(base+'/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
+      if(!tags.ok)throw Error('Local Ollama is unavailable.');
+      model=router.choose((await tags.json()).models,[{role:'user',content:question}]).model;
+    }catch(error){if(!llama?.enabled)throw error}
+  }
   async function ask(system,user) {
+    signal?.throwIfAborted();
+    const messages=[{role:'system',content:system+' Always write responses in natural Tanglish using Latin letters. Preserve code and names exactly.'},{role:'user',content:user}];
+    if(model==='llama.cpp')return llama.chat(messages,signal);
     const response=await fetcher(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
-      body:JSON.stringify({model,stream:false,options:{num_predict:700,temperature:0.35},messages:[{role:'system',content:system+' Always write responses in natural Tanglish using Latin letters. Preserve code and names exactly.'},{role:'user',content:user}]}),
-      signal:AbortSignal.timeout(120000)});
+      body:JSON.stringify({model,stream:false,options:{num_predict:700,temperature:0.35},messages}),
+      signal:signal?AbortSignal.any([signal,AbortSignal.timeout(120000)]):AbortSignal.timeout(120000)});
     if(!response.ok)throw Error('A local agent step failed.');
     const data=await response.json(),text=data.message?.content;
     if(typeof text!=='string'||!text.trim())throw Error('A local agent returned an empty response.');

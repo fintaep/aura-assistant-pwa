@@ -5,7 +5,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 ## 1. Core AI Intelligence
 
 - [ ] GPT, Gemini, Claude, DeepSeek and Grok integration — Partial (backend/providers.cjs; text adapters, mocked tests)
-- [ ] Local AI models – Ollama, llama.cpp — Partial (desktop/server.cjs; Ollama only)
+- [ ] Local AI models – Ollama, llama.cpp — Partial (desktop chat supports Ollama and a managed llama.cpp GGUF process. Mobile local inference is pending)
 - [ ] Automatic AI model selection — Partial (backend/model-router.cjs routes coding, reasoning, vision and general text tasks across installed Ollama model names. It does not benchmark quality or hardware fit)
 - [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
 - [ ] Multimodal intelligence — Partial (desktop Vision sends camera or screen snapshots to a local vision model alongside a text prompt. Audio and video conversation are pending)
@@ -25,7 +25,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] RAG-based knowledge retrieval — Partial (site/kairoz-knowledge.js; keyword retrieval)
 - [ ] LoRA and QLoRA fine-tuning — Pending
 - [ ] Automatic hardware detection — Partial (backend/system-status.cjs reports CPU, RAM and GPU details using NVIDIA tools or Windows display information. Other GPU platforms remain limited)
-- [ ] GPU-accelerated processing — Partial (Ollama can use supported GPU hardware automatically. System monitor reads loaded model VRAM from Ollama; KAIROZ does not configure GPU backends)
+- [ ] GPU-accelerated processing — Partial (desktop llama.cpp can offload to a chosen Vulkan or CUDA device. Ollama manages its own acceleration)
 - [ ] Low-bandwidth optimization — Partial (paired Connect compresses larger handoffs when gzip saves bytes. Other network paths remain pending)
 - [ ] Automatic online/offline switching — Partial (site/kairoz-core.js; local-first and consented fallback)
 - [ ] Response caching — Partial (site/kairoz-core.js can reuse identical local responses for 60 seconds when enabled. Cache is bounded to 32 entries and cleared with settings, memory or history changes)
@@ -42,7 +42,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Offline text-to-speech — Partial (Android chat and hands-free replies prefer installed Tamil voices. Device playback and offline voice packs need verification)
 - [ ] Custom AI voice — Pending
 - [ ] Speaker recognition — Pending
-- [ ] Conversation interruption support — Partial (the microphone button stops current browser and native chat speech. Continuous hands-free interruption remains pending)
+- [ ] Conversation interruption support — Partial (Stop and mic cancel chat requests, superseded responses and speech. Local generation receives cancellation. Continuous hands-free interruption remains pending)
 - [ ] Voice-controlled applications — Pending
 - [ ] Phone calls and messaging — Partial (android-app; OS permission dependent)
 - [ ] Alarms, timers and reminders — Partial (android-app and site; reminder support)
@@ -88,7 +88,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Browser automation — Pending
 - [ ] Application control — Pending
 - [ ] File and folder management — Pending
-- [ ] Software installation assistance — Pending
+- [ ] Software installation assistance — Partial (Windows PowerShell setup downloads and verifies a pinned local runtime and GGUF model. Broader software installation is pending)
 - [ ] Coding and debugging — Pending
 - [ ] GitHub management — Pending
 - [ ] Automatic error detection — Pending
@@ -334,7 +334,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] scrcpy — Pending
 - [ ] KDE Connect — Pending
 - [ ] Ollama — Pending
-- [ ] llama.cpp — Pending
+- [ ] llama.cpp — Partial (backend/llama.cjs starts an authenticated local server on demand, automatic desktop fallback when Ollama has no chat models)
 - [ ] MLC LLM — Pending
 - [ ] Whisper — Pending
 - [ ] Piper — Pending

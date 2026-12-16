@@ -3,6 +3,12 @@ import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 
 function ChatComposer() {
+  const [generating,setGenerating]=useState(false);
+  useEffect(()=>{
+    const update=event=>setGenerating(event.detail);
+    window.addEventListener('kairoz:generating',update);
+    return ()=>window.removeEventListener('kairoz:generating',update);
+  },[]);
   const [text, setText] = useState('');
   const [agents,setAgents]=useState(false);
   const desktop=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
@@ -13,6 +19,7 @@ function ChatComposer() {
     setText('');
   }}>
     {desktop&&<label style={{display:'flex',alignItems:'center',gap:5,fontSize:12,color:'var(--muted)',whiteSpace:'nowrap'}}><input type="checkbox" style={{flex:'none',width:14}} checked={agents} onChange={event=>setAgents(event.target.checked)}/>Multi-agent</label>}
+    {generating&&<button type="button" className="small-link" aria-label="Stop reply" onClick={()=>window.dispatchEvent(new Event('kairoz:interrupt'))}>Stop</button>}
     <input id="chatInput" value={text} onChange={event=>setText(event.target.value)}
       placeholder="Type a message to KAIROZ…" aria-label="Message KAIROZ" autoComplete="off" />
     <button className="send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m5 12 14-7-5 14-3-6-6-1Z" strokeLinejoin="round"/><path d="m11 13 4-4" strokeLinecap="round"/></svg></button>
@@ -218,6 +225,7 @@ function DeviceReadings() {
 }
 
 function SystemMonitor() {
+  const [gguf,setGguf]=useState(null);
   const [snapshot,setSnapshot]=useState(null);
   const [processes,setProcesses]=useState(null),[processError,setProcessError]=useState('');
   const [hardware,setHardware]=useState(null),[hardwareError,setHardwareError]=useState(''),[hardwareBusy,setHardwareBusy]=useState(false);
@@ -233,6 +241,8 @@ function SystemMonitor() {
         if(!response.ok) throw Error();
         const data=await response.json();
         if(active) setSnapshot(data);
+        const info=await fetch('/api/llama-runtime');
+        if(info.ok){const local=await info.json();if(active)setGguf(local)}
       } catch { if(active) setSnapshot(null); }
     }
     refresh();
@@ -273,6 +283,7 @@ function SystemMonitor() {
       {value!==null && <progress aria-label={name} max="100" value={value} style={{width:'100%',accentColor:'#50e6ef'}}/>}
     </div>)}
     <DeviceReadings/>
+    {gguf?.enabled&&<p className="voice-note" style={{overflowWrap:'anywhere'}}>llama.cpp · {gguf.model} · {gguf.device||'Default device'} · {gguf.active?'Generating':gguf.loaded?'Loaded':'Ready to load'}</p>}
     <button className="btn" onClick={loadProcesses}>Inspect Windows processes</button>
     <button className="btn" disabled={hardwareBusy} onClick={inspectHardware}>{hardwareBusy?'Detecting hardware…':'Detect hardware'}</button>
     {hardwareError&&<p role="alert">{hardwareError}</p>}
@@ -931,8 +942,8 @@ function SettingsModal() {
   return <div className="modal-bg" id="settingsBg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <section className="modal settings-modal">
       <h2 id="settingsTitle">KAIROZ settings</h2>
-      <div className="field"><label htmlFor="localModel">Local Ollama model</label><input id="localModel" list="ollamaModels" placeholder="llama3.2 or auto"/><datalist id="ollamaModels"><option value="auto"/></datalist>
-        <div className="voice-note">Run Ollama on this device and allow this site’s origin. Browser security settings may restrict local access.</div></div>
+      <div className="field"><label htmlFor="localModel">Local chat model</label><input id="localModel" list="ollamaModels" placeholder="llama3.2 or auto"/><datalist id="ollamaModels"><option value="auto"/></datalist>
+        <div className="voice-note">On desktop, auto uses an installed Ollama chat model or configured llama.cpp. Choose llama.cpp to use the local GGUF file directly. Browser chat requires local Ollama access.</div></div>
       <div className="field"><label htmlFor="replyLanguage">KAIROZ reply language</label><select id="replyLanguage" defaultValue="tanglish"><option value="tanglish">Tanglish</option></select></div>
       <div className="field"><label htmlFor="replyStyle">KAIROZ reply style</label><select id="replyStyle" defaultValue="balanced"><option value="balanced">Balanced</option><option value="concise">Concise</option><option value="detailed">Detailed</option><option value="warm">Warm</option></select></div>
       <div className="field"><label><input type="checkbox" id="cloudConsent"/> Allow cloud fallback</label>

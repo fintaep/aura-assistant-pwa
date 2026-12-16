@@ -176,10 +176,50 @@
   function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
   function bubble(text,who){try{KairozCore.appendHistory(localStorage,who,text)}catch{}window.dispatchEvent(new CustomEvent('kairoz:bubble',{detail:{text,who}}))}
   function speakWithPrefs(text,prefs){if(window.AuraNative?.speakReply&&!prefs.voiceURI){window.AuraNative.speakReply(text,prefs.pitch,prefs.rate);return}if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){toast('Speech playback is not available in this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=KairozCore.chooseVoice(voices,prefs.voiceURI);u.lang=u.voice?.lang||'ta-IN';u.rate=prefs.rate;u.pitch=prefs.pitch;speechSynthesis.speak(u)}
-  async function askAuraAI(question){status.textContent='KAIROZ is thinking…';orb.classList.add('speaking');try{const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage});aiHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});aiHistory=aiHistory.slice(-10);bubble(result.answer,'assistant');say(result.answer)}catch(error){const msg=KairozCore.settings(localStorage).cloud?'AI connect aagala. Network-um provider settings-um check pannunga.':'Local AI connect aagala. Ollama running-la irukka-nu check pannunga. Cloud use panna Settings-la enable pannunga.';bubble(msg,'assistant');say(msg)}finally{orb.classList.remove('speaking');status.textContent='Ready'}}
+  let currentReply=null;
+  function interruptReply(){
+    currentReply?.abort();currentReply=null;
+    window.AuraNative?.stopSpeech?.();
+    if('speechSynthesis'in window)speechSynthesis.cancel();
+    orb.classList.remove('speaking');
+    window.dispatchEvent(new CustomEvent('kairoz:generating',{detail:false}));
+  }
+  window.addEventListener('kairoz:interrupt',()=>{interruptReply();status.textContent='Reply stop panniten.'});
+  async function generateReply(question,team=false){
+    interruptReply();
+    const controller=new AbortController(),signal=controller.signal;
+    currentReply=controller;
+    window.dispatchEvent(new CustomEvent('kairoz:generating',{detail:true}));
+    status.textContent=team?'Local agents work pannittu irukkaanga…':'Konjam wait pannunga…';
+    try{
+      let answer;
+      if(team){
+        const response=await fetch('/api/agents/run',{method:'POST',signal,headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question,model:KairozCore.settings(localStorage).model})});
+        if(!response.ok)throw Error();
+        answer=(await response.json()).answer;
+      }else{
+        const result=await KairozCore.ask({question,history:aiHistory,documents:KairozKnowledge.search(localStorage,question),storage:localStorage,signal});
+        answer=result.answer;
+      }
+      if(signal.aborted)return;
+      aiHistory.push({role:'user',content:question},{role:'assistant',content:answer});aiHistory=aiHistory.slice(-10);
+      bubble(answer,'assistant');say(answer);
+    }catch(error){
+      if(signal.aborted)return;
+      const msg=team&&question.length>2400?'Question-a 2400 characters-kulla anuppunga.':team?'Local agents connect aagala. Model settings-a check pannunga.':
+        KairozCore.settings(localStorage).cloud?'AI connect aagala. Network-um provider settings-um check pannunga.':'Local AI connect aagala. Settings-la local model check pannunga.';
+      bubble(msg,'assistant');say(msg);
+    }finally{
+      if(currentReply===controller){
+        currentReply=null;status.textContent='Ready';
+        window.dispatchEvent(new CustomEvent('kairoz:generating',{detail:false}));
+      }
+    }
+  }
   function say(s){status.textContent=s;orb.classList.add('speaking');setTimeout(()=>orb.classList.remove('speaking'),1100);if(voiceOn)speakWithPrefs(s,voicePrefs)}
   function respond(raw){
-    const q=raw.trim();if(!q)return;bubble(q,'user');
+    const q=raw.trim();if(!q)return;interruptReply();bubble(q,'user');
     const action=KairozCore.shortcutAction(localStorage,q);
     const s=action==='time'?'what time is it':action==='reminders'?'my reminders':
       q.toLowerCase().replace(/^\s*hey\s+(?:kairoz|kairos)[,:]?\s*/,'').trim();
@@ -205,7 +245,7 @@
     else if(KairozCore.silentCommand(s)!==null){const enabled=KairozCore.silentCommand(s);if(window.AuraNative?.setSilentMode){const result=window.AuraNative.setSilentMode(enabled);answer=result==='ok'?'Silent mode '+(enabled?'on':'off')+' panniten.':'Android Settings-la Do Not Disturb permission kudunga.'}else answer='Silent mode maatha Android app venum.'}
     else if(/\b(hello|hi|hey)\b/.test(s))answer='Hi! Naan KAIROZ. Enna help venum?';
     else if(/\b(thank you|thanks)\b/.test(s))answer='Parava illa! Help venumna enkitta kelu.';
-    else {askAuraAI(q);return}
+    else {generateReply(q);return}
     bubble(answer,'assistant');say(answer)}
   function openModal(){const dt=new Date(Date.now()+3600000);dt.setMinutes(Math.ceil(dt.getMinutes()/5)*5,0,0);$('#reminderTime').value=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);$('#modalBg').classList.add('open');$('#reminderTitle').focus()}
   function closeModal(){$('#modalBg').classList.remove('open')}
@@ -245,7 +285,10 @@
     window.AuraNative?.cancelAlert?.(e.detail);
     setItems(getItems().filter(x=>x.id!==e.detail));toast('Reminder removed.');
   });
-  async function runAgentTeam(raw){const q=String(raw||'').trim();if(!q)return;bubble(q,'user');status.textContent='Local planner, specialist, reviewer and supervisor are working…';try{const response=await fetch('/api/agents/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})}),data=await response.json();if(!response.ok)throw Error(data.error||'Local agent team unavailable.');bubble(data.answer,'assistant');say(data.answer)}catch(error){const msg=q.length>2400?'Question-a 2400 characters-kulla anuppunga.':'Local agents connect aagala. Ollama settings-a check pannunga.';bubble(msg,'assistant');say(msg)}}
+  function runAgentTeam(raw){
+    const q=String(raw||'').trim();if(!q)return;
+    bubble(q,'user');generateReply(q,true);
+  }
   window.addEventListener('kairoz:submit',e=>{if(typeof e.detail==='string')respond(e.detail);else if(e.detail?.mode==='agents')runAgentTeam(e.detail.question)});
   $('#soundBtn').onclick=()=>{voiceOn=!voiceOn;$('#soundBtn').classList.toggle('selected',!voiceOn);if(!voiceOn)window.AuraNative?.stopSpeech?.();if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();toast(voiceOn?'Voice responses on':'Voice responses off')};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -271,8 +314,7 @@
     if(kind==='error')toast(value);
   };
   mic.onclick=()=>{
-    window.AuraNative?.stopSpeech?.();
-    if('speechSynthesis'in window)speechSynthesis.cancel();
+    interruptReply();
     if(window.AuraNative?.dictate){window.AuraNative.dictate(localStorage.getItem('kairoz-offline-mic')==='1');return}
     if(!recognizer){toast('Indha browser-la voice input illa. Keela type pannunga.');return}
     if(listening)recognizer.stop();else try{recognizer.start()}catch{toast('Mic start aagudhu.')}
@@ -281,7 +323,7 @@
   $('#clearHistory').onclick=()=>{KairozCore.clearHistory(localStorage);aiHistory=[];window.dispatchEvent(new Event('kairoz:clear-chat'));toast('Conversation history deleted.')};
   $('#clearMemory').onclick=()=>{KairozCore.clearMemory(localStorage);renderMemory();toast('Saved memories deleted.')};
   $('#settingsBtn').onclick=openSettingsModal;
-  $('#installModel').onclick=async()=>{const model=$('#localModel').value.trim(),status=$('#modelInstallStatus'),button=$('#installModel');if(model==='auto'||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(model)){status.textContent='Enter an Ollama model name first.';return}button.disabled=true;status.textContent='Ollama is downloading the model. This may take a while…';try{const response=await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}),data=await response.json();if(!response.ok)throw Error(data.error||'Model download failed.');status.textContent=model+' is installed.';const list=$('#ollamaModels');if(![...list.options].some(option=>option.value===model))list.append(new Option(model,model))}catch(error){status.textContent=error.message}finally{button.disabled=false}};
+  $('#installModel').onclick=async()=>{const model=$('#localModel').value.trim(),status=$('#modelInstallStatus'),button=$('#installModel');if(['auto','llama.cpp'].includes(model)||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(model)){status.textContent='Enter an Ollama model name first.';return}button.disabled=true;status.textContent='Ollama is downloading the model. This may take a while…';try{const response=await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}),data=await response.json();if(!response.ok)throw Error(data.error||'Model download failed.');status.textContent=model+' is installed.';const list=$('#ollamaModels');if(![...list.options].some(option=>option.value===model))list.append(new Option(model,model))}catch(error){status.textContent=error.message}finally{button.disabled=false}};
   const installBtn=$('#installBtn');
   const isInstalled=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
   if(isInstalled())installBtn.textContent='App installed';

@@ -13,6 +13,7 @@ const agents=require('../backend/agents.cjs');
 const mcp=require('../backend/mcp.cjs');
 const {telemetry}=require('../backend/telemetry.cjs');
 const semantic=require('../backend/semantic.cjs');
+const {createLlama}=require('../backend/llama.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -34,6 +35,7 @@ const assets = new Map([
 ]);
 function createServer({fetcher = fetch, env = process.env, connectService = null} = {}) {
   const monitor=createMonitor(env);
+  const llama=createLlama(env);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
@@ -128,6 +130,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       try{return send(200,await hardware());}
       catch{return send(503,{error:'Hardware details unavailable'});}
     }
+    if(req.method==='GET' && req.url==='/api/llama-runtime')return send(200,llama.info());
     if(req.method==='GET' && req.url==='/api/ollama-runtime') {
       try {
         const response=await fetcher('http://127.0.0.1:11434/api/ps',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
@@ -240,12 +243,13 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     }
     if (req.method === 'GET' && req.url === '/api/providers') return send(200, {providers:providers.configured(env)});
     if (req.method === 'GET' && req.url === '/api/models') {
+      const local=llama.enabled?['llama.cpp']:[];
       try {
         const upstream=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
-        if(!upstream.ok)return send(200,{models:[]});
+        if(!upstream.ok)return send(200,{models:local});
         const data=await upstream.json();
-        return send(200,{models:Array.isArray(data.models)?data.models.map(item=>item.name).filter(name=>typeof name==='string'):[]});
-      } catch {return send(200,{models:[]});}
+        return send(200,{models:local.concat(Array.isArray(data.models)?data.models.map(item=>item.name).filter(name=>typeof name==='string'):[])});
+      } catch {return send(200,{models:local});}
     }
     if(req.method==='POST' && req.url==='/api/models/pull') {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
@@ -254,7 +258,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         let size=0;const chunks=[];
         for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk);}
         const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if(typeof body.model!=='string'||body.model==='auto'||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model))
+        if(typeof body.model!=='string'||['auto','llama.cpp'].includes(body.model)||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model))
           return send(400,{error:'Enter a valid Ollama model name.'});
         const response=await fetcher('http://127.0.0.1:11434/api/pull',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({model:body.model,stream:false}),redirect:'error',signal:AbortSignal.timeout(1800000)});
@@ -270,7 +274,9 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         let size=0;const chunks=[];
         for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Task too large'});chunks.push(chunk);}
         const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        return send(200,await agents.execute({question:body.question,fetcher}));
+        const controller=new AbortController();
+        res.once('close',()=>controller.abort());
+        return send(200,await agents.execute({question:body.question,fetcher,llama,preferred:body.model,signal:controller.signal}));
       } catch(error){return send(502,{error:error.message==='Enter a task under 2,400 characters.'?error.message:'Local agent team unavailable. Check Ollama and its installed models.'});}
     }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
@@ -295,10 +301,22 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         }
         if (!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model || '')) return send(400, {error:'Invalid model'});
         let model=body.model,messages=body.messages;
+        const controller=new AbortController();
+        res.once('close',()=>controller.abort());
+        if(model==='llama.cpp'){
+          if(!llama.enabled)return send(503,{error:'GGUF runtime unavailable'});
+          return send(200,{message:{content:await llama.chat(messages,controller.signal)}});
+        }
         if(model==='auto') {
-          const tags=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
-          if(!tags.ok)return send(502,{error:'Could not list local Ollama models'});
-          const selected=modelRouter.choose((await tags.json()).models,body.messages);
+          let selected;
+          try{
+            const tags=await fetcher('http://127.0.0.1:11434/api/tags',{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000)});
+            if(!tags.ok)throw Error();
+            selected=modelRouter.choose((await tags.json()).models,body.messages);
+          }catch{
+            if(llama.enabled)return send(200,{message:{content:await llama.chat(messages,controller.signal)}});
+            return send(502,{error:'No local chat model available'});
+          }
           model=selected.model;
           if(selected.task==='reasoning') {
             const guidance='For this reasoning task, check the assumptions and work through the problem carefully. Return the conclusion with a brief, useful explanation. Do not claim external research or device actions.';
@@ -308,7 +326,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         const upstream = await fetcher('http://127.0.0.1:11434/api/chat', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({model, messages, stream:false}),
-          redirect:'error', signal:AbortSignal.timeout(60000)
+          redirect:'error', signal:AbortSignal.any([controller.signal,AbortSignal.timeout(60000)])
         });
         if (!upstream.ok) return send(502, {error:'Ollama request failed'});
         const result = await upstream.json();
@@ -320,6 +338,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     res.writeHead(200, {'Content-Type':asset[1], 'X-Content-Type-Options':'nosniff', 'Cache-Control':'no-cache'});
     fs.createReadStream(path.join(site, asset[0])).on('error', () => res.destroy()).pipe(res);
   });
+  server.once('close',()=>llama.close());
   return server;
 }
 if (require.main === module) {

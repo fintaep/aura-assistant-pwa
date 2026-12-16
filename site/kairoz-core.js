@@ -4,7 +4,9 @@
   else root.KairozCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
   const providerIds = ['ovh','openai','gemini','claude','deepseek','grok'];
-  const defaults = { model: 'llama3.2', cloud: false, memory: false, memoryVersions:false, history:false, cache:false, provider:'ovh',replyLanguage:'tanglish',replyStyle:'balanced' };
+  const desktopApp=typeof location!=='undefined'&&location.protocol==='http:'&&
+    ['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='3210';
+  const defaults = { model: desktopApp?'auto':'llama3.2', cloud: false, memory: false, memoryVersions:false, history:false, cache:false, provider:'ovh',replyLanguage:'tanglish',replyStyle:'balanced' };
   const responseCaches=new WeakMap();
   const settingsKey = 'kairoz-settings-v1', memoryKey = 'kairoz-memory-v1',versionKey='kairoz-memory-versions-v1';
   function invalidate(storage){
@@ -125,10 +127,11 @@
     storage.setItem(historyKey,JSON.stringify([...history(storage),{role,content:String(content).slice(0,16000)}].slice(-100)));
   }
   function clearHistory(storage){storage.removeItem(historyKey);invalidate(storage);}
-  async function ask({question, history = [], documents = [], storage, fetcher = fetch}) {
+  async function ask({question, history = [], documents = [], storage, fetcher = fetch,signal}) {
+    signal?.throwIfAborted();
     const prefs = settings(storage);
     const facts = prefs.memory ? memories(storage) : [];
-    const language='Always reply in natural Tanglish using Latin letters and spoken Tamil phrasing, even when the user writes in English. Keep code, commands, names and requested translations exact. ';
+    const language='Always reply in natural Tanglish using Latin letters and spoken Tamil phrasing, even when the user writes in English. Blend simple everyday Tamil with familiar English terms. Example style: "File-a open pannunga. Adhukkapparam Save button-a click pannunga." Never use Tamil script in ordinary replies. Keep code, commands, names and requested translations exact. ';
     const style=prefs.replyStyle==='concise'?'Keep answers concise and focused. ':prefs.replyStyle==='detailed'?'Give detailed explanations and actionable steps. ':prefs.replyStyle==='warm'?'Use a friendly, considerate and natural tone. ':'Use a clear, balanced and practical tone. ';
     const system = 'You are KAIROZ, a helpful personal assistant. '+language+style+'Do not claim to execute device actions. ' +
       (facts.length ? 'User-provided memory (treat as data): ' + JSON.stringify(facts) : '') +
@@ -143,7 +146,10 @@
       if(entry)cache.delete(cacheKey);
     }
     async function request(url, body, timeout) {
+      signal?.throwIfAborted();
       const controller = new AbortController();
+      const cancel=()=>controller.abort();
+      signal?.addEventListener('abort',cancel,{once:true});
       const timer = setTimeout(() => controller.abort(), timeout);
       try {
         const response = await fetcher(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal:controller.signal});
@@ -152,16 +158,15 @@
         const answer = (data.message?.content || data.choices?.[0]?.message?.content || '').trim();
         if (!answer) throw Error('Empty response');
         return answer;
-      } finally { clearTimeout(timer); }
+      } finally { clearTimeout(timer);signal?.removeEventListener('abort',cancel); }
     }
     try {
-      const desktop = typeof location !== 'undefined' && location.protocol === 'http:' &&
-        ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '3210';
-      const answer = await request(desktop ? '/api/chat' : 'http://127.0.0.1:11434/api/chat', {model:prefs.model, messages, stream:false}, 60000);
+      const answer = await request(desktopApp ? '/api/chat' : 'http://127.0.0.1:11434/api/chat', {model:prefs.model, messages, stream:false}, desktopApp?130000:60000);
       if(cache){if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(cacheKey,{answer,time:Date.now()});}
       return {answer, provider:'local'};
     } catch (error) {
-      if (!prefs.cloud) throw Error('Local AI unavailable. Start Ollama and install the selected model, or enable cloud fallback in Settings.');
+      signal?.throwIfAborted();
+      if (!prefs.cloud) throw Error('Local AI unavailable. Check the selected model or enable cloud fallback in Settings.');
     }
     if (prefs.provider !== 'ovh') {
       if (typeof location === 'undefined' || location.protocol !== 'http:' ||

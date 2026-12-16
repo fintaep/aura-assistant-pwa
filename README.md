@@ -4,12 +4,20 @@ KAIROZ is a local first AI assistant with a mobile friendly web app and an optio
 
 ## Run on Windows
 
-1. Install Node.js 22 and [Ollama](https://ollama.com/download).
-2. Install a local Ollama model, for example `ollama pull llama3.2`.
+1. Install Node.js 22.
+2. Choose a local runtime. Install [Ollama](https://ollama.com/download) and a model with `ollama pull llama3.2`, or configure llama.cpp below.
 3. Double click [`desktop/Start-KAIROZ.cmd`](desktop/Start-KAIROZ.cmd).
 4. Open `http://127.0.0.1:3210` in a browser.
 
-The starter uses the repository folder as its workspace when `KAIROZ_WORKSPACE` is not set. To use another folder, set `$env:KAIROZ_WORKSPACE` in PowerShell before starting KAIROZ. Local chat requires Ollama listening at `127.0.0.1:11434`.
+The starter uses the repository folder as its workspace when `KAIROZ_WORKSPACE` is not set. To use another folder, set `$env:KAIROZ_WORKSPACE` in PowerShell before starting KAIROZ.
+
+### Desktop GGUF chat
+
+On Windows x64, run [Install-LocalAI.ps1](desktop/Install-LocalAI.ps1) in PowerShell to download a pinned llama.cpp build and the Qwen3.5 4B Q4_K_M model (about 2.8 GB combined). The installer checks SHA-256 before use. Use the -CpuOnly switch for a CPU installation on a fresh system. The launcher prefers the Vulkan directory when both versions are present. To override the adapter, set KAIROZ_LLAMA_DEVICE to a device identifier from llama-server --list-devices.
+
+Set `KAIROZ_LLAMA_SERVER` to the full path of a trusted llama-server executable and `KAIROZ_GGUF` to the full path of a local chat model file. The Windows launcher also recognizes sibling paths `KAIROZ-Runtime/llama-b13361/llama-server.exe` and `KAIROZ-Runtime/qwen.gguf`. Keep model files outside the repository.
+
+Choose **auto** in Settings for Ollama first and GGUF when no Ollama chat models are available. Choose **llama.cpp** to use only the GGUF engine for local text generation. The server starts on demand on loopback with a temporary key and stops after five idle minutes. Local multi-agent tasks can use the same GGUF model. Vision and embeddings currently use Ollama. Cloud fallback is a separate opt-in option.
 
 ## Android development build
 
