@@ -11,9 +11,9 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Multimodal intelligence — Pending
 - [ ] Multiple AI agents — Pending
 - [ ] AI response verification — Pending
-- [ ] Context-aware intelligence — Pending
+- [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
 - [ ] Predictive assistance — Pending
-- [ ] Personalized AI personality — Pending
+- [ ] Personalized AI personality — Partial (Settings provide balanced, concise, detailed and warm reply styles. Model output can vary)
 - [ ] Tamil, English and Tanglish support — Partial (site/kairoz-core.js and Settings offer explicit response language prompts. Output quality depends on the selected local/cloud model and is not linguistically certified)
 ## 2. Offline AI & Continuous Learning
 

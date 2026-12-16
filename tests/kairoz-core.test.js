@@ -52,6 +52,16 @@ test('reply language preference is saved and applied to the assistant prompt',as
     }});
   }
 });
+test('reply styles are saved and applied to the assistant prompt',async()=>{
+  for(const [replyStyle,phrase] of [['concise','Keep answers concise'],['detailed','Give detailed explanations'],['warm','friendly, considerate']]) {
+    const s=storage();core.saveSettings(s,{model:'llama3.2',replyStyle});
+    assert.equal(core.settings(s).replyStyle,replyStyle);
+    await core.ask({question:'Help me',storage:s,fetcher:async(url,options)=>{
+      assert.ok(JSON.parse(options.body).messages[0].content.includes(phrase));
+      return ok('Response');
+    }});
+  }
+});
 test('history is opt-in, bounded and deletable',()=>{
   const s=storage();
   core.appendHistory(s,'user','Private');
