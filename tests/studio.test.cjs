@@ -26,6 +26,15 @@ test('studio creates a bounded editable script and contact sheet',async t=>{
   assert.match(timeline,/<clipitem id="clip-1">[\s\S]*?<start>0<\/start><end>60<\/end><in>0<\/in><out>60<\/out>/);
   assert.match(timeline,/<clipitem id="clip-2">[\s\S]*?<start>60<\/start><end>120<\/end><in>60<\/in><out>120<\/out>/);
   assert.match(timeline,/file:\/\/\/.*reference\.mp4/);
+  const captions=await studio.captions({...env,KAIROZ_WHISPER:'whisper'},{id:result.id,relative:'reference.mp4'},async(command,args)=>{
+    assert.equal(command,'whisper');
+    assert.deepEqual(args.slice(1,6),['--model','base','--output_format','srt','--output_dir']);
+    await fs.writeFile(path.join(args.at(-1),'reference.srt'),'1\n00:00:00,000 --> 00:00:01,000\nHello\n');
+    return {stdout:''};
+  });
+  assert.equal(captions.captions,'.kairoz/studio/'+result.id+'.srt');
+  assert.match((await studio.artifact(env,result.id,'srt')).data.toString(),/Hello/);
+  await assert.rejects(studio.captions(env,{id:result.id,relative:'reference.mp4'}),/not configured/);
   await assert.rejects(studio.prepare(env,{relative:'../outside.mp4',title:'Test'},runner));
   await assert.rejects(studio.artifact(env,'../../x','jsx'));
 });

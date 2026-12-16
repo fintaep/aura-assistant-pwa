@@ -41,17 +41,17 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
     if(req.method==='GET' && req.url==='/api/connect-info')
       return send(200,connectService?{enabled:true,url:connectService.origin,...connectService.pairing.current()}:{enabled:false});
     if(req.method==='GET' && req.url==='/api/studio/status')
-      return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX});
+      return send(200,{enabled:!!env.KAIROZ_WORKSPACE,afterEffects:!!env.KAIROZ_AFTERFX,captions:!!env.KAIROZ_WHISPER});
     if(req.method==='GET' && req.url.startsWith('/api/studio/artifact?')) {
       try {
         const params=new URL(req.url,'http://localhost').searchParams,ext=params.get('ext');
         const {data}=await studio.artifact(env,params.get('id'),ext);
-        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':'application/octet-stream',
-          ...(['jsx','xml'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+        res.writeHead(200,{'Content-Type':ext==='jpg'?'image/jpeg':ext==='xml'?'application/xml; charset=utf-8':ext==='srt'?'application/x-subrip; charset=utf-8':'application/octet-stream',
+          ...(['jsx','xml','srt'].includes(ext)?{'Content-Disposition':'attachment'}:{}),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
         return res.end(data);
       } catch{return send(404,{error:'Artifact unavailable'});}
     }
-    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch'].includes(req.url)) {
+    if(req.method==='POST' && ['/api/studio/prepare','/api/studio/launch','/api/studio/captions'].includes(req.url)) {
       if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
         return send(403,{error:'Same-origin JSON required'});
       try {
@@ -62,6 +62,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
           if(body.confirmed!==true)return send(400,{error:'Confirmation required'});
           await studio.launch(env,body.id);return send(200,{launched:true});
         }
+        if(req.url==='/api/studio/captions')return send(200,await studio.captions(env,body));
         return send(200,await studio.prepare(env,{relative:body.relative,title:body.title}));
       } catch{return send(400,{error:'Studio operation failed. Check the workspace video and tool configuration.'});}
     }

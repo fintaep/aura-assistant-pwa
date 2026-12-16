@@ -112,13 +112,32 @@ async function prepare(env,{relative,title},runner=run) {
   return {id,meta,script:'.kairoz/studio/'+id+'.jsx',timeline:'.kairoz/studio/'+id+'.xml',sheet:'.kairoz/studio/'+id+'.jpg'};
 }
 async function artifact(env,id,ext) {
-  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml'].includes(ext))throw Error('Invalid artifact.');
+  if(!/^[0-9a-f-]{36}$/.test(id)||!['jsx','jpg','xml','srt'].includes(ext))throw Error('Invalid artifact.');
   const {state}=await workspace(env),dir=path.join(state,'studio');
   const stat=await fs.lstat(dir);
   if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Unsafe studio directory.');
   const file=path.join(dir,id+'.'+ext),info=await fs.lstat(file);
   if(!info.isFile()||info.isSymbolicLink()||info.size>10000000)throw Error('Invalid artifact.');
   return {file,data:await fs.readFile(file)};
+}
+async function captions(env,{id,relative},runner=run) {
+  if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Invalid studio project.');
+  if(!env.KAIROZ_WHISPER)throw Error('Local Whisper is not configured.');
+  const {file,dir}=await source(env,relative);
+  const project=await fs.lstat(path.join(dir,id+'.jsx'));
+  if(!project.isFile()||project.isSymbolicLink())throw Error('Invalid studio project.');
+  const output=await fs.mkdtemp(path.join(dir,'whisper-'));
+  try {
+    await runner(env.KAIROZ_WHISPER,[file,'--model','base','--output_format','srt','--output_dir',output],
+      {timeout:1200000,maxBuffer:2000000,windowsHide:true});
+    const generated=path.join(output,path.parse(file).name+'.srt');
+    const contents=await fs.readFile(generated);
+    if(!contents.length||contents.length>20000000||!/^\ufeff?\s*1\s*\r?\n/u.test(contents.toString()))
+      throw Error('Whisper did not create a valid SRT caption file.');
+    const target=path.join(dir,id+'.srt');
+    await fs.writeFile(target,contents,{flag:'wx'});
+    return {captions:'.kairoz/studio/'+id+'.srt'};
+  } finally {await fs.rm(output,{recursive:true,force:true});}
 }
 async function launch(env,id) {
   if(!env.KAIROZ_AFTERFX || path.basename(env.KAIROZ_AFTERFX).toLowerCase()!=='afterfx.exe')throw Error('After Effects is not configured.');
@@ -128,4 +147,4 @@ async function launch(env,id) {
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
   child.unref();
 }
-module.exports={prepare,artifact,launch,script,premiereXml};
+module.exports={prepare,artifact,captions,launch,script,premiereXml};
