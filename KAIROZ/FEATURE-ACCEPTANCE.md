@@ -17,8 +17,8 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Tamil, English and Tanglish support — Partial (site/kairoz-core.js and Settings offer explicit response language prompts. Output quality depends on the selected local/cloud model and is not linguistically certified)
 ## 2. Offline AI & Continuous Learning
 
-- [ ] Fully offline AI conversations — Pending
-- [ ] Local AI model storage — Pending
+- [ ] Fully offline AI conversations — Partial (desktop/server.cjs routes chat directly to local Ollama. Full airplane-mode behavior across desktop and mobile is not verified)
+- [ ] Local AI model storage — Partial (desktop Settings can ask Ollama to download a named model. Ollama manages the model files and storage location)
 - [ ] Continuous personalized learning — Pending
 - [ ] Long-term memory — Partial (site/kairoz-core.js; explicit local facts)
 - [ ] Local knowledge database — Partial (site/kairoz-knowledge.js; browser text storage)

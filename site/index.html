@@ -212,6 +212,7 @@
   $('#clearHistory').onclick=()=>{KairozCore.clearHistory(localStorage);aiHistory=[];window.dispatchEvent(new Event('kairoz:clear-chat'));toast('Conversation history deleted.')};
   $('#clearMemory').onclick=()=>{KairozCore.clearMemory(localStorage);renderMemory();toast('Saved memories deleted.')};
   $('#settingsBtn').onclick=openSettingsModal;
+  $('#installModel').onclick=async()=>{const model=$('#localModel').value.trim(),status=$('#modelInstallStatus'),button=$('#installModel');if(model==='auto'||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(model)){status.textContent='Enter an Ollama model name first.';return}button.disabled=true;status.textContent='Ollama is downloading the model. This may take a while…';try{const response=await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}),data=await response.json();if(!response.ok)throw Error(data.error||'Model download failed.');status.textContent=model+' is installed.';const list=$('#ollamaModels');if(![...list.options].some(option=>option.value===model))list.append(new Option(model,model))}catch(error){status.textContent=error.message}finally{button.disabled=false}};
   const installBtn=$('#installBtn');
   const isInstalled=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
   if(isInstalled())installBtn.textContent='App installed';

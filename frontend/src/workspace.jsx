@@ -578,6 +578,8 @@ function SettingsModal() {
           <option value="gemini">Gemini</option><option value="claude">Claude</option>
           <option value="deepseek">DeepSeek</option><option value="grok">Grok</option>
         </select>
+        <button type="button" className="btn" id="installModel">Install selected Ollama model</button>
+        <p className="voice-note" id="modelInstallStatus" role="status"/>
         <div className="voice-note" id="providerStatus">Configure provider keys on the desktop backend.</div>
       </div>
       <div className="field"><label><input type="checkbox" id="memoryConsent"/> Enable local memory</label>

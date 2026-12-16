@@ -64,3 +64,21 @@ test('automatic model selection chooses an installed model for the request',asyn
   assert.equal(routed.model,'llama3.2:3b');
   assert.match(routed.messages[0].content,/work through the problem carefully/);
 });
+test('Ollama model downloads use a validated same-origin request',async t=>{
+  let call;
+  const server=createServer({fetcher:async(url,options)=>{
+    call={url,options,body:JSON.parse(options.body)};
+    return {ok:true,json:async()=>({status:'success'})};
+  }});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base='http://127.0.0.1:'+server.address().port;
+  const post=(origin,model)=>fetch(base+'/api/models/pull',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({model})});
+  assert.equal((await post('https://example.com','llama3.2')).status,403);
+  assert.equal((await post(base,'auto')).status,400);
+  const response=await post(base,'llama3.2');
+  assert.equal(response.status,200);
+  assert.equal(call.url,'http://127.0.0.1:11434/api/pull');
+  assert.deepEqual(call.body,{model:'llama3.2',stream:false});
+  assert.equal(call.options.signal.aborted,false);
+});

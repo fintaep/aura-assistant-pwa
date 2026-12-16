@@ -195,6 +195,22 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         return send(200,{models:Array.isArray(data.models)?data.models.map(item=>item.name).filter(name=>typeof name==='string'):[]});
       } catch {return send(200,{models:[]});}
     }
+    if(req.method==='POST' && req.url==='/api/models/pull') {
+      if(req.headers.origin!=='http://'+req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))
+        return send(403,{error:'Same-origin JSON required'});
+      try {
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk);}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(typeof body.model!=='string'||body.model==='auto'||!/^[a-zA-Z0-9_.:/-]{1,100}$/.test(body.model))
+          return send(400,{error:'Enter a valid Ollama model name.'});
+        const response=await fetcher('http://127.0.0.1:11434/api/pull',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({model:body.model,stream:false}),redirect:'error',signal:AbortSignal.timeout(1800000)});
+        if(!response.ok)return send(502,{error:'Ollama could not install the model.'});
+        await response.json();
+        return send(200,{model:body.model,installed:true});
+      } catch {return send(502,{error:'Ollama model download failed or timed out.'});}
+    }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {
       if (req.headers.origin !== 'http://' + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
         return send(403, {error:'Same-origin JSON required'});
