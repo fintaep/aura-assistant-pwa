@@ -31,7 +31,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Response caching — Partial (site/kairoz-core.js can reuse identical local responses for 60 seconds when enabled. Cache is bounded to 32 entries and cleared with settings, memory or history changes)
 - [ ] Compressed network requests — Partial (Connect accepts bounded gzip JSON uploads from supported browsers. Other APIs remain pending)
 - [ ] Interrupted task recovery — Partial (workspace search missions save progress every ten files and can resume from the saved cursor. Other task types remain pending)
-- [ ] Model checkpoint and rollback — Partial (desktop can switch among local GGUF files and return to the previous file during the server session. Training checkpoints and persistent selection remain pending)
+- [ ] Model checkpoint and rollback — Partial (desktop can switch among installed GGUF files and return to the previous model. The detected runtime remembers selection across restarts with atomic preference writes; explicit runtime setups can configure KAIROZ_LLAMA_STATE. Training checkpoints remain pending)
 - [ ] Distributed AI processing across devices — Partial (paired Connect clients can send a question to the desktop GGUF engine with KAIROZ_CONNECT_CHAT enabled. No split inference across GPUs)
 ## 3. JARVIS & Siri-Style Voice Assistant
 

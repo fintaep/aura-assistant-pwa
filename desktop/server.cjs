@@ -379,6 +379,7 @@ if (require.main === module) {
     }
     process.env.KAIROZ_LLAMA_SERVER||=path.join(runtime,'llama-b13361','llama-server.exe');
     const preferred=path.join(runtime,'Qwen3.5-4B.gguf');
+    if(!process.env.KAIROZ_GGUF&&fs.existsSync(runtime))process.env.KAIROZ_LLAMA_STATE||=path.join(runtime,'model-selection.json');
     process.env.KAIROZ_GGUF||=fs.existsSync(preferred)?preferred:path.join(runtime,'qwen.gguf');
     const llama=createLlama(process.env);
     const connectService=await connect.startConnect(process.env,{llama});

@@ -294,7 +294,7 @@ function SystemMonitor() {
     </div>)}
     <DeviceReadings/>
     {gguf?.models?.length>1&&<details><summary>Switch local GGUF</summary>
-      <p className="voice-note">Choose a model for this server session. The next reply loads it. Restarting uses the configured default.</p>
+      <p className="voice-note">The next reply loads the selected model. {gguf.persistent?'Your selection and previous model are remembered across restarts.':'This selection lasts until the server restarts.'}</p>
       <select aria-label="Installed GGUF model" disabled={!!gguf.active||gguf.loading} value={gguf.model} onChange={e=>selectModel(e.target.value)}>
         {gguf.models.map(name=><option key={name}>{name}</option>)}
       </select>

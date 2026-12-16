@@ -43,8 +43,21 @@ function waitForModel(promise,signal){
 function createLlama(env,{spawnProcess=spawn,request=fetch,poll=delay,allocatePort=freePort}={}){
   const executable=env.KAIROZ_LLAMA_SERVER;
   let model=env.KAIROZ_GGUF,previous=null;
+  const stateFile=typeof env.KAIROZ_LLAMA_STATE==='string'&&path.isAbsolute(env.KAIROZ_LLAMA_STATE)?env.KAIROZ_LLAMA_STATE:null;
   const device=/^(Vulkan|CUDA)\d+$/.test(env.KAIROZ_LLAMA_DEVICE)?env.KAIROZ_LLAMA_DEVICE:null;
   const enabled=[executable,model].every(file=>typeof file==='string'&&path.isAbsolute(file)&&fs.existsSync(file));
+  if(enabled&&stateFile){
+    try{
+      const stat=fs.lstatSync(stateFile);
+      if(stat.isFile()&&!stat.isSymbolicLink()&&stat.size<=2048){
+        const saved=JSON.parse(fs.readFileSync(stateFile,'utf8')),available=models();
+        if(available.includes(saved.model)){
+          model=path.join(path.dirname(model),saved.model);
+          if(saved.previous!==saved.model&&available.includes(saved.previous))previous=path.join(path.dirname(model),saved.previous);
+        }
+      }
+    }catch{} // Missing or stale preferences fall back to the configured model.
+  }
   let child,starting,closed=false,idle,active=0,ready=false;
   const stop=()=>{clearTimeout(idle);child?.kill();child=null;starting=null;ready=false};
   async function start(){
@@ -111,10 +124,20 @@ function createLlama(env,{spawnProcess=spawn,request=fetch,poll=delay,allocatePo
     if(!enabled||typeof name!=='string'||path.basename(name)!==name||!models().includes(name))throw Error('Choose an available GGUF model.');
     const target=path.join(path.dirname(model),name);
     if(target===model)return;
+    if(stateFile){
+      const temp=stateFile+'.'+randomBytes(8).toString('hex')+'.tmp';
+      try{
+        fs.writeFileSync(temp,JSON.stringify({model:name,previous:path.basename(model)}),{flag:'wx',mode:0o600});
+        fs.renameSync(temp,stateFile);
+      }catch{
+        try{fs.unlinkSync(temp)}catch{}
+        throw Error('Could not save model preference. The current model is unchanged.');
+      }
+    }
     stop();previous=model;model=target;
   }
   return {enabled,chat,select,info:()=>({enabled,loading:!!child&&!ready,loaded:ready,model:enabled?path.basename(model):null,
-    previous:previous?path.basename(previous):null,models:models(),active,device}),
+    previous:previous?path.basename(previous):null,models:models(),active,device,persistent:!!stateFile}),
     close(){closed=true;stop()}};
 }
 module.exports={createLlama};

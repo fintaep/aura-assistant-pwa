@@ -59,6 +59,8 @@ Use a model ID available to your account. Cloud usage may incur charges. Keys st
 
 The desktop server supports local Ollama and a managed llama.cpp GGUF runtime. The launcher detects a runtime installed in the sibling `KAIROZ-Runtime` directory; explicit `KAIROZ_LLAMA_SERVER`, `KAIROZ_GGUF` and optional `KAIROZ_LLAMA_DEVICE` values override detection. It listens on loopback only and checks request origins. No Ollama CORS configuration is needed for this mode.
 
+The detected runtime saves the selected and previous GGUF filenames in `KAIROZ-Runtime/model-selection.json`. Switching is disabled during active requests or model loading. The next reply loads the selected file. An explicit `KAIROZ_GGUF` uses session-only selection unless an absolute `KAIROZ_LLAMA_STATE` path is also configured; its parent directory must exist. Invalid or missing saved models fall back to the configured default. A failed preference write leaves the running model unchanged.
+
 The adapter contacts 127.0.0.1 on the device running the browser. Mobile local inference is not implemented. Optional HTTPS Connect supports paired LAN access, including desktop GGUF questions when enabled. Physical phone pairing remains unverified. Development Android APKs bundle the current interface; the public website remains a separate release.
 
 ## Local skills

@@ -6,12 +6,14 @@ const path=require('node:path');
 const {EventEmitter}=require('node:events');
 const {createLlama}=require('../backend/llama.cjs');
 
-function setup(t,dependencies={}){
+function setup(t,dependencies={},persist=false){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'kairoz-model-'));
   for(const name of ['first.gguf','second.gguf','ignore.txt'])fs.writeFileSync(path.join(directory,name),'fixture');
   fs.mkdirSync(path.join(directory,'directory.gguf'));
   const children=[];
-  const runtime=createLlama({KAIROZ_LLAMA_SERVER:process.execPath,KAIROZ_GGUF:path.join(directory,'first.gguf')},{
+  const env={KAIROZ_LLAMA_SERVER:process.execPath,KAIROZ_GGUF:path.join(directory,'first.gguf'),
+    ...(persist?{KAIROZ_LLAMA_STATE:path.join(directory,'selection.json')}:{})};
+  const runtime=createLlama(env,{
     allocatePort:async()=>12345,poll:async()=>{},
     spawnProcess:(executable,args)=>{
       const child=new EventEmitter();child.args=args;child.killed=false;
@@ -22,7 +24,7 @@ function setup(t,dependencies={}){
     ...dependencies
   });
   t.after(()=>{runtime.close();fs.rmSync(directory,{recursive:true,force:true})});
-  return {runtime,children,directory};
+  return {runtime,children,directory,env};
 }
 
 test('switching unloads the model, supports return, and rejects unknown paths',async t=>{
@@ -73,4 +75,33 @@ test('a disappearing model folder does not crash status or allow a switch',t=>{
   fs.rmSync(directory,{recursive:true,force:true});
   assert.deepEqual(runtime.info().models,[]);
   assert.throws(()=>runtime.select('second.gguf'),/available GGUF/);
+});
+
+test('model choice and return survive restart, while stale or unsafe preferences fall back',t=>{
+  const {runtime,env,directory}=setup(t,{},true);
+  runtime.select('second.gguf');runtime.close();
+  const restored=createLlama(env);t.after(()=>restored.close());
+  assert.equal(restored.info().model,'second.gguf');
+  assert.equal(restored.info().previous,'first.gguf');
+  assert.equal(restored.info().persistent,true);
+  restored.select(restored.info().previous);restored.close();
+  const returned=createLlama(env);t.after(()=>returned.close());
+  assert.equal(returned.info().model,'first.gguf');
+  assert.equal(returned.info().previous,'second.gguf');
+  for(const data of ['invalid json',JSON.stringify({model:'../escape.gguf',previous:'second.gguf'}),JSON.stringify({model:'missing.gguf'}),'x'.repeat(3000)]){
+    fs.writeFileSync(env.KAIROZ_LLAMA_STATE,data);
+    const fallback=createLlama(env);assert.equal(fallback.info().model,'first.gguf');
+    assert.equal(fallback.info().previous,null);fallback.close();
+  }
+  assert.deepEqual(fs.readdirSync(directory).filter(name=>name.endsWith('.tmp')),[]);
+});
+
+test('a failed preference write preserves the loaded model and its process',async t=>{
+  const {runtime,children,env}=setup(t,{},true);
+  await runtime.chat([{role:'user',content:'Hi'}]);
+  fs.mkdirSync(env.KAIROZ_LLAMA_STATE);
+  assert.throws(()=>runtime.select('second.gguf'),/current model is unchanged/);
+  assert.equal(runtime.info().model,'first.gguf');
+  assert.equal(runtime.info().loaded,true);
+  assert.equal(children[0].killed,false);
 });
