@@ -426,13 +426,19 @@ function ProductivityPanel() {
   const [type,setType]=useState('todo'),[text,setText]=useState('');
   const [amount,setAmount]=useState(''),[currency,setCurrency]=useState('INR');
   const [error,setError]=useState('');
-  const refresh=()=>setItems(api.load(localStorage));
+  const [briefing,setBriefing]=useState(null);
+  const refresh=()=>{setItems(api.load(localStorage));setBriefing(null)};
   function submit(event) {
     event.preventDefault();
     try {api.add(localStorage,{type,text,amount,currency});setText('');setAmount('');setError('');refresh();}
     catch(e){setError(e.message);}
   }
   const format=(cents,code)=>new Intl.NumberFormat(undefined,{style:'currency',currency:code}).format(cents/100);
+  const briefingText=briefing?[
+    'Open to-dos: '+briefing.openTodos,'Completed today: '+briefing.completedToday,'Saved notes: '+briefing.notes,
+    'Expenses today: '+(Object.entries(briefing.expenses).map(([code,cents])=>format(cents,code)).join(', ')||'None logged'),
+    ...(briefing.openTasks.length?['Open tasks:',...briefing.openTasks.map(task=>'- '+task)]:[])
+  ].join('\n'):'';
   return <section className="card" id="productivity">
     <div className="cardhead"><div className="cardtitle">Personal workspace</div></div>
     <form onSubmit={submit}>
@@ -449,6 +455,9 @@ function ProductivityPanel() {
       <button className="btn">Add entry</button>
       {error && <p role="alert">{error}</p>}
     </form>
+    <div style={{marginTop:14}}><button className="btn" onClick={()=>setBriefing(api.dailySummary(localStorage))}>Generate daily briefing</button>
+      {briefing&&<div><p className="voice-note">Daily briefing · {briefing.date}</p><pre style={{whiteSpace:'pre-wrap',font:'inherit',overflowWrap:'anywhere'}}>{briefingText}</pre><button className="small-link" onClick={()=>window.KairozDocuments.downloadMarkdown('Daily briefing '+briefing.date,briefingText)}>Save briefing as Markdown</button></div>}
+    </div>
     <div style={{maxHeight:260,overflow:'auto'}}>
       {items.map(item=><div key={item.id} style={{display:'flex',gap:8,alignItems:'baseline',marginTop:8}}>
         {item.type==='todo' && <input aria-label={'Complete '+item.text} type="checkbox" checked={item.done}

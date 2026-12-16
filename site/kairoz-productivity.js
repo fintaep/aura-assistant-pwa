@@ -29,8 +29,19 @@
   function toggle(storage,id) {
     const items=load(storage),item=items.find(x=>x.id===id && x.type==='todo');
     if(!item) throw Error('To-do not found.');
-    item.done=!item.done;save(storage,items);
+    item.done=!item.done;if(item.done)item.completedAt=new Date().toISOString();else delete item.completedAt;save(storage,items);
   }
   function remove(storage,id){save(storage,load(storage).filter(x=>x.id!==id));}
-  return {load,add,toggle,remove};
+  function dailySummary(storage,now=new Date()) {
+    function day(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+    const date=day(now),items=load(storage);
+    const totals={};
+    for(const item of items)if(item.type==='expense'&&day(item.created)===date&&['INR','USD','EUR','GBP'].includes(item.currency)&&Number.isSafeInteger(item.cents))
+      totals[item.currency]=(totals[item.currency]||0)+item.cents;
+    return {date,openTodos:items.filter(item=>item.type==='todo'&&!item.done).length,
+      completedToday:items.filter(item=>item.type==='todo'&&item.done&&day(item.completedAt)===date).length,
+      openTasks:items.filter(item=>item.type==='todo'&&!item.done).slice(0,10).map(item=>item.text),
+      notes:items.filter(item=>item.type==='note').length,expenses:totals};
+  }
+  return {load,add,toggle,remove,dailySummary};
 });

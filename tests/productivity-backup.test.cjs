@@ -16,6 +16,18 @@ test('personal entries validate amounts and persist completion',()=>{
   assert.equal(productivity.load(s)[0].cents,1250);
   assert.throws(()=>productivity.add(s,{type:'expense',text:'Bad',amount:'-2',currency:'INR'}));
 });
+test('daily briefing summarizes local tasks and expenses by currency',()=>{
+  const s=storage();
+  productivity.add(s,{type:'todo',text:'Open task'});
+  const done=productivity.add(s,{type:'todo',text:'Finished task'});
+  productivity.toggle(s,done.id);
+  productivity.add(s,{type:'note',text:'Meeting notes'});
+  productivity.add(s,{type:'expense',text:'Lunch',amount:'12.50',currency:'INR'});
+  productivity.add(s,{type:'expense',text:'Coffee',amount:'3.00',currency:'USD'});
+  const summary=productivity.dailySummary(s);
+  assert.equal(summary.openTodos,1);assert.equal(summary.completedToday,1);assert.equal(summary.notes,1);
+  assert.deepEqual(summary.openTasks,['Open task']);assert.deepEqual(summary.expenses,{USD:300,INR:1250});
+});
 test('encrypted backup authenticates and restores only allowed data',async()=>{
   const s=storage(),target=storage();
   productivity.add(s,{type:'note',text:'Private note'});

@@ -17,6 +17,7 @@ const assets = new Map([
   ['/kairoz-core-orb.svg', ['kairoz-core-orb.svg', 'image/svg+xml']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/kairoz-core.js', ['kairoz-core.js', 'text/javascript; charset=utf-8']],
+  ['/kairoz-documents.js', ['kairoz-documents.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-missions.js', ['kairoz-missions.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-knowledge.js', ['kairoz-knowledge.js', 'text/javascript; charset=utf-8']],
   ['/kairoz-productivity.js', ['kairoz-productivity.js', 'text/javascript; charset=utf-8']],

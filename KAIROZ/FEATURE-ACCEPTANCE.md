@@ -8,7 +8,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Local AI models – Ollama, llama.cpp — Partial (desktop/server.cjs; Ollama only)
 - [ ] Automatic AI model selection — Partial (backend/model-router.cjs routes coding, reasoning, vision and general text tasks across installed Ollama model names. It does not benchmark quality or hardware fit)
 - [ ] Advanced reasoning and deep research — Partial (automatic routing adds reasoning guidance to problem solving and selects installed reasoning models when available. Web sourced deep research is pending)
-- [ ] Multimodal intelligence — Pending
+- [ ] Multimodal intelligence — Partial (desktop Vision sends camera or screen snapshots to a local vision model alongside a text prompt. Audio and video conversation are pending)
 - [ ] Multiple AI agents — Partial (backend/agents.cjs runs local planner, specialist, reviewer and supervisor roles through Ollama. Roles share one selected model)
 - [ ] AI response verification — Partial (the optional local multi-agent mode asks a reviewer role to inspect drafts and a supervisor role to correct them. It has no verified external fact sources)
 - [ ] Context-aware intelligence — Partial (site/kairoz-core.js can include recent opt-in conversation history, enabled saved facts and local document excerpts)
@@ -157,16 +157,16 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Calendar management — Pending
 - [ ] Contact management — Partial (android-app and site; contact lookup and shortcuts)
 - [ ] Meeting scheduling — Pending
-- [ ] Daily morning briefing — Pending
+- [ ] Daily morning briefing — Partial (Personal workspace generates an on demand briefing from local to-dos, notes and expenses. Automatic morning delivery is pending)
 - [ ] Personal notes — Partial (site/kairoz-productivity.js; local entries)
 - [ ] To-do lists — Partial (site/kairoz-productivity.js; local entries)
 - [ ] Expense tracking — Partial (site/kairoz-productivity.js; local entries)
 - [ ] Document creation — Partial (site/kairoz-documents.js exports assistant responses as Markdown files. Rich text and office document formats are pending)
-- [ ] Universal file search — Pending
-- [ ] Personal knowledge management — Pending
+- [ ] Universal file search — Partial (backend/missions.cjs searches supported text files inside the configured workspace. Other folders and formats are pending)
+- [ ] Personal knowledge management — Partial (site/kairoz-knowledge.js stores and searches local text documents for chat context)
 - [ ] Smart notification filtering — Pending
-- [ ] Automatic reminders — Pending
-- [ ] Daily productivity reports — Pending
+- [ ] Automatic reminders — Partial (site reminders run while the page is open and Android can schedule device reminders. Delivery varies by device permissions)
+- [ ] Daily productivity reports — Partial (Personal workspace creates an on demand daily summary and exports Markdown. Scheduled reports are pending)
 - [ ] Focus mode — Pending
 - [ ] Meeting preparation — Pending
 ## 9. KAIROZ Memory

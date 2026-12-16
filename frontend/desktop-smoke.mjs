@@ -35,6 +35,14 @@ try {
   await page.getByLabel('Image file').setInputFiles({name:'pixel.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.getByRole('button',{name:'Analyze locally'}).click();
   await page.getByText('A test image.').waitFor();
+  await page.getByLabel('Entry type').selectOption('todo');
+  await page.getByLabel('Text',{exact:true}).fill('Review project');
+  await page.getByRole('button',{name:'Add entry'}).click();
+  await page.getByRole('button',{name:'Generate daily briefing'}).click();
+  await page.getByText('Open to-dos: 1',{exact:false}).waitFor();
+  await page.getByRole('button',{name:/What time is it/}).click();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save as Markdown'}).first().click()]);
+  assert.match(download.suggestedFilename(),/\.md$/);
   assert.deepEqual(errors,[]);
   console.log('Desktop workspace and vision browser checks passed.');
 } finally {

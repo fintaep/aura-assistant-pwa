@@ -12,6 +12,7 @@ test('desktop serves assets and limits local inference to same-origin requests',
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = 'http://127.0.0.1:' + server.address().port;
   assert.equal((await fetch(base + '/')).status,200);
+  assert.equal((await fetch(base + '/kairoz-documents.js')).status,200);
   const body = JSON.stringify({model:'llama3.2', messages:[{role:'user',content:'Hi'}]});
   const post = origin => fetch(base + '/api/chat', {method:'POST', headers:{'Content-Type':'application/json', Origin:origin}, body});
   assert.equal((await post('https://example.com')).status,403);
