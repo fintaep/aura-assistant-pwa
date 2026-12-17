@@ -14,7 +14,8 @@ async function execute({question,fetcher=fetch,llama,preferred,signal,skill}={})
   async function ask(system,user) {
     signal?.throwIfAborted();
     if(skill)user+='\n\nUser-selected local workflow instructions ('+skill.id+'):\n'+skill.content;
-    const messages=[{role:'system',content:system+' Always write responses in natural Tanglish using Latin letters. Preserve code and names exactly.'},{role:'user',content:user}];
+    const language=' Always write responses in natural Tanglish using Latin letters and spoken Tamil phrasing, even for English requests. Mix Tamil with common English technical terms. Do not write an English-only explanation or use Tamil script. Preserve code and names exactly. Tone examples: "Mudhala unga subject-um goal-um sollunga. Adhukku etha maadhiri oru study plan podalaam." "Indha code-la oru error irukku. Input empty-ah irundhaa, indha check adhai handle pannum." Return the requested content directly, without announcing that you followed the instructions.';
+    const messages=[{role:'system',content:system+language},{role:'user',content:user+'\n\nFinal response-ai natural Tanglish-la ezhudhunga; code, commands, names mattum exact-ah preserve pannunga.'}];
     if(model==='llama.cpp')return llama.chat(messages,signal);
     const response=await fetcher(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
       body:JSON.stringify({model,stream:false,options:{num_predict:700,temperature:0.35},messages}),
