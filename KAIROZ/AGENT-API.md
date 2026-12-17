@@ -48,6 +48,28 @@ console.log(result.answer);
 | GET | `/api/skills?id=study-helper` | Read skill Markdown |
 | POST | `/api/skills` | Create skill; `{id, content}`; existing IDs are not overwritten |
 
-Existing workspace, mission, MCP, vision, semantic search and creative endpoints remain available with their configuration requirements. Browser-local memory and preferences have not yet been migrated into an agent-owned persistence API. Voice currently uses client/device adapters; a standalone voice API is not yet implemented.
+Existing workspace, mission, MCP, vision, semantic search and creative endpoints remain available with their configuration requirements. Voice currently uses client/device adapters; a standalone voice API is not yet implemented.
+
+## Conversations and opt-in memory
+
+These APIs require `KAIROZ_WORKSPACE`. Data is stored locally, unencrypted, in `.kairoz/agent-state.json`. Existing browser-local data is not imported automatically. Use one agent server process per workspace; concurrent processes are not supported for this state file. Writes are atomic and mutations within that process are serialized.
+
+| Method | Path | JSON body / result |
+| --- | --- | --- |
+| POST | `/api/sessions` | `{title}` creates a session and returns its generated `id` |
+| GET | `/api/sessions` | `{sessions: [...]}` with metadata and message counts |
+| GET | `/api/sessions?id=...` | Session metadata and saved `messages` |
+| POST | `/api/sessions/delete` | `{id}` permanently removes that session |
+| GET | `/api/memory` | `{enabled, facts}`; disabled by default |
+| POST | `/api/memory` | `{action:"configure", enabled:true}` enables explicit memory |
+| POST | `/api/memory` | `{action:"add", text}` saves one explicit fact |
+| POST | `/api/memory` | `{action:"remove", id}` removes one fact |
+| POST | `/api/memory` | `{action:"clear"}` deletes all saved facts |
+
+Pass `sessionId` to `/api/agents/run` to include recent history and save the successful question/answer pair. Without `sessionId`, conversations are not saved. Enabled memory applies to local agent runs; pass `useMemory:false` to exclude it from a particular run. Neither feature automatically adds context to `/api/chat` or cloud endpoints.
+
+Limits: 20 sessions, 20 messages per session (6,000 characters per saved message), 100 facts of up to 500 characters each. Model context uses the last six messages (1,500 characters each) and latest 20 saved facts. Stored history is bounded; it is not an unlimited transcript archive. Session titles are limited to 120 characters. An overlapping request for the same session returns 409. Deleting a session during generation prevents the late response from recreating it. Failed or cancelled runs do not append messages.
+
+`{action:"configure", enabled:false}` disables memory and deletes the saved facts. Existing conversation text remains until its session is deleted. Turning memory off cannot retract context already sent to a running local model. Corrupt state is reported as an error rather than silently overwritten.
 
 The headless service returns 404 for `/` and frontend assets. `desktop/server.cjs` remains a compatibility wrapper on port 3210 for the old interface.

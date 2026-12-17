@@ -15,6 +15,7 @@ const {telemetry}=require('./telemetry.cjs');
 const semantic=require('./semantic.cjs');
 const {createLlama}=require('./llama.cjs');
 const skills=require('./skills.cjs');
+const {createStore}=require('./agent-state.cjs');
 const site = path.resolve(__dirname, '../site');
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -38,6 +39,7 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
   const uiOrigin=env.KAIROZ_UI_ORIGIN||null;
   if(uiOrigin){const u=new URL(uiOrigin);if(u.protocol!=='http:'||!['localhost','127.0.0.1'].includes(u.hostname)||u.origin!==uiOrigin)throw Error('Use an exact local HTTP origin for KAIROZ_UI_ORIGIN.');}
   const monitor=createMonitor(env);
+  const state=createStore(env);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
@@ -60,6 +62,25 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
       }
     }
     if(req.method==='GET'&&req.url==='/api/health')return send(200,{service:'kairoz-agent',apiVersion:1,mode:serveUi?'desktop':'headless'});
+    if(req.method==='GET'&&(req.url==='/api/sessions'||req.url.startsWith('/api/sessions?')||req.url==='/api/memory')){
+      try{
+        if(req.url==='/api/memory')return send(200,await state.memory());
+        const id=new URL(req.url,'http://localhost').searchParams.get('id');
+        return send(200,id?await state.get(id):{sessions:await state.list()});
+      }catch(error){return send(400,{error:error.message})}
+    }
+    if(req.method==='POST'&&['/api/sessions','/api/sessions/delete','/api/memory'].includes(req.url)){
+      if(!trustedOrigin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Same-origin JSON required'});
+      try{
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Request too large'});chunks.push(chunk)}
+        const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if(!body||typeof body!=='object'||Array.isArray(body))throw Error('JSON object required.');
+        if(req.url==='/api/memory')return send(200,await state.memoryChange(body));
+        if(req.url==='/api/sessions/delete')return send(200,await state.remove(body.id));
+        return send(201,await state.create(body.title));
+      }catch(error){return send(400,{error:error.message})}
+    }
     if(req.method==='GET'&&(req.url==='/api/skills'||req.url.startsWith('/api/skills?'))){
       if(!env.KAIROZ_WORKSPACE)return send(200,{enabled:false,skills:[]});
       try{
@@ -318,7 +339,23 @@ function createServer({fetcher = fetch, env = process.env, connectService = null
         const controller=new AbortController();
         res.once('close',()=>controller.abort());
         const skill=body.skill?await skills.read(env,body.skill):undefined;
-        return send(200,await agents.execute({question:body.question,fetcher,llama,preferred:body.model,signal:controller.signal,skill}));
+        let release;
+        try{
+          if(body.sessionId){
+            try{release=state.claim(body.sessionId)}catch(error){return send(409,{error:error.message})}
+          }
+          let context='';
+          try{if(state.configured||body.sessionId)context=await state.context(body.sessionId,body.useMemory!==false)}
+          catch{return send(400,{error:'Session or saved context unavailable.'})}
+          const result=await agents.execute({question:body.question,fetcher,llama,preferred:body.model,signal:controller.signal,skill,context});
+          controller.signal.throwIfAborted();
+          if(body.sessionId){
+            try{await state.append(body.sessionId,body.question,result.answer)}
+            catch{return send(409,{error:'The session was deleted or could not be saved.'})}
+            result.sessionId=body.sessionId;
+          }
+          return send(200,result);
+        }finally{release?.()}
       } catch(error){return send(502,{error:error.message==='Enter a task under 2,400 characters.'?error.message:'Local agent team unavailable. Check Ollama and its installed models.'});}
     }
     if (req.method === 'POST' && ['/api/chat','/api/provider-chat'].includes(req.url)) {

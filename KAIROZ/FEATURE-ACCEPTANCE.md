@@ -20,7 +20,7 @@ Each item comes from the supplied feature list. Partial means some capability ex
 - [ ] Fully offline AI conversations — Partial (local desktop reply observed using llama.cpp and Qwen3.5-4B on Vulkan. Tanglish quality varies. Airplane mode and mobile local inference are unverified)
 - [ ] Local AI model storage — Partial (desktop Settings can ask Ollama to download a named model. Ollama manages the model files and storage location)
 - [ ] Continuous personalized learning — Pending
-- [ ] Long-term memory — Partial (site/kairoz-core.js; explicit local facts)
+- [ ] Long-term memory — Partial (agent API stores opt-in explicit facts and bounded session history in the configured workspace, includes selected context in local agent runs, and supports deletion. Browser memory remains separate; encrypted server storage is pending)
 - [ ] Local knowledge database — Partial (site/kairoz-knowledge.js; browser text storage)
 - [ ] RAG-based knowledge retrieval — Partial (site/kairoz-knowledge.js; keyword retrieval)
 - [ ] LoRA and QLoRA fine-tuning — Pending
