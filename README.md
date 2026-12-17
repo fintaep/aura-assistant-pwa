@@ -1,5 +1,7 @@
 # KAIROZ AI
 
+Current direction: **agent/backend development only; UI design is handled by the user**. Run `backend/Start-Agent.cmd` for the standalone local API. See [Agent API integration](KAIROZ/AGENT-API.md). The interface below remains available for compatibility.
+
 KAIROZ is a local first AI assistant with a mobile friendly web app and an optional Windows desktop backend. The desktop backend connects the interface to local Ollama, workspace tools and optional creative applications.
 
 ## Run on Windows
